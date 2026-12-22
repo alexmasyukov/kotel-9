@@ -7,7 +7,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 #view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 #view:active{cursor:grabbing}
 
-.top{position:fixed;inset:0 0 auto;display:grid;grid-template-columns:1fr auto 1fr;align-items:start;gap:24px;padding:18px 26px 54px;pointer-events:none;background:linear-gradient(#14202ad9,#14202a80 55%,#14202a00);z-index:4}
+.top{position:fixed;inset:0 0 auto;display:grid;grid-template-columns:1fr auto 1fr;align-items:start;gap:24px;padding:18px 26px 54px;pointer-events:none;background:linear-gradient(#14202ad9,#14202a80 55%,#14202a00) 0 0/100% 145px no-repeat;z-index:4}
 .top>*{pointer-events:auto}
 .brand h1{font:400 38px/1 var(--disp);letter-spacing:.01em}
 .brand p{color:var(--mute);margin-top:5px;font-size:17px}
@@ -23,6 +23,21 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .fps span{padding-left:8px;font-size:16px}
 .tools .fps button[aria-checked=true]{color:var(--ink);background:var(--brass);box-shadow:none}
 .tools button[aria-pressed=true],.acts button[aria-pressed=true]{color:var(--ink);background:var(--brass);box-shadow:none}
+
+/* форсаж: раскалённая пластина в чугунной раме на заклёпках, единственная кричащая вещь на экране */
+.boost{--rivet:radial-gradient(circle at 40% 35%,#9aa8ae 0 1px,#46535a 2px 3px,transparent 3.6px);grid-column:3;grid-row:2;justify-self:end;margin-top:-8px;padding:11px;border-radius:7px;background:var(--rivet) 1px 1px/11px 11px no-repeat,var(--rivet) calc(100% - 1px) 1px/11px 11px no-repeat,var(--rivet) 1px calc(100% - 1px)/11px 11px no-repeat,var(--rivet) calc(100% - 1px) calc(100% - 1px)/11px 11px no-repeat,linear-gradient(#4a575e,#222b30 40%,#12181b);box-shadow:inset 0 1px 0 #8b999f,0 0 0 1px #0b1013,0 5px 16px #0b1013b3,0 0 34px 5px #ff5a1f8c;animation:blaze 1.5s ease-in-out infinite alternate}
+.boost .face{position:relative;display:flex;align-items:center;gap:12px;padding:10px 20px 13px 16px;border-radius:3px;overflow:hidden;color:#fff3dc;background:radial-gradient(120% 160% at 50% 115%,#ffc14d,#f4641c 38%,#c4270d 72%,#8f1608);box-shadow:inset 0 0 0 1px #ffcf8a80,inset 0 2px 9px #5a0c02}
+.boost b{font:400 29px/1 var(--disp);white-space:nowrap;text-shadow:0 1px 0 #6d1204,0 0 9px #6d1204,0 2px 5px #6d1204}
+.boost svg{width:25px;flex:none;fill:#ffd35e;filter:drop-shadow(0 1px 3px #6d1204)}.boost .core{fill:#fffbe6}
+.boost:hover .face{filter:brightness(1.14) saturate(1.08)}
+.boost:active{transform:translateY(2px)}.boost:active .face{filter:brightness(.88)}
+.boost:focus-visible{outline:3px solid #fff}
+/* включён: пластина темнеет, снизу растёт полоса жара */
+.boost.on{animation:none;box-shadow:inset 0 1px 0 #8b999f,0 0 0 1px #0b1013,0 5px 16px #0b1013b3,0 0 18px 1px #ff5a1f59}
+.boost.on .face{color:#ffc27a;background:linear-gradient(#2a1510,#160b08);box-shadow:inset 0 0 0 1px #ff8a3a59,inset 0 2px 9px #000}
+.boost .face::after{content:'';position:absolute;inset:auto 0 0;height:5px;background:linear-gradient(90deg,#c4270d,#ff7a22 60%,#ffd97a);transform:scaleX(var(--melt,0));transform-origin:0 50%}
+@keyframes blaze{to{box-shadow:inset 0 1px 0 #8b999f,0 0 0 1px #0b1013,0 5px 16px #0b1013b3,0 0 58px 14px #ff6a26c4}}
+body[data-tab=map] .boost{display:none}
 
 /* машинный телеграф */
 .dial{position:fixed;left:50%;bottom:0;width:var(--dial);transform:translateX(-50%);z-index:4;filter:drop-shadow(0 -4px 18px #0b141a99)}
@@ -103,16 +118,17 @@ body[data-tab=map] .corner,body[data-tab=map] .tilt{display:none}
   .brand h1{font-size:29px}.brand p{font-size:15px}
   .tabs{grid-column:1/-1;grid-row:2;gap:22px}.tabs button{font-size:18px}
   .fps{margin:0}.fps span{display:none}
+  .boost{grid-column:1/-1;grid-row:3;margin-top:0;padding:10px}.boost b{font-size:25px}.boost .face{padding:8px 16px 11px 13px}.boost svg{width:21px}
   .tools{gap:5px;padding-top:2px}.tools button{padding:5px 8px 6px;font-size:15px}
   .corner{left:14px;right:14px;bottom:calc(var(--dial)*.53)}.corner .plate{width:100%}.keys p{max-width:min(250px,calc(100vw - 140px))}
   .atlas{width:100%;top:auto;height:37vh;padding:10px 14px 0;flex-direction:row;background:#17242df2}
   .chart{padding:0;width:42%;flex:none}#plan{max-height:33vh}#hint{display:none}.list{padding:0 0 20px;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:10px}.list button{font-size:15px;letter-spacing:-.01em}
   .info{left:12px;right:12px;bottom:calc(37vh + 8px);padding:9px 14px 11px;display:block}.info h2{font-size:22px}.info .d{display:none}.info dl{margin:4px 0 8px;gap:0 16px;justify-content:start}.info dt{font-size:14px;line-height:1.2}.info .acts{justify-content:flex-start}.info dd{font-size:17px;line-height:1.25}
 }
-@media (prefers-reduced-motion:reduce){.dial .lev,.load{transition:none}}
+@media (prefers-reduced-motion:reduce){.dial .lev,.load{transition:none}.boost{animation:none}}
 /* пальцу нужны деления покрупнее, чем мыши */
 @media (hover:none) and (pointer:coarse){:root{--dial:min(270px,66vw);--tilt:min(112px,28vw)}.keys{display:none}}
 /* на узком экране вкладки встают рядом с названием, а кнопки занимают свою строку */
-@media (max-width:560px){.tabs{grid-column:2;grid-row:1;gap:16px}.tabs button{font-size:17px}.tools{grid-column:1/-1;grid-row:2;justify-content:space-between}.tools button{white-space:nowrap;padding-inline:7px}}
+@media (max-width:560px){.boost{justify-self:center}.tabs{grid-column:2;grid-row:1;gap:16px}.tabs button{font-size:17px}.tools{grid-column:1/-1;grid-row:2;justify-content:space-between}.tools button{white-space:nowrap;padding-inline:7px}}
 /* на узком экране пульт сдвигается влево, чтобы угломер встал рядом, а не над ним */
 @media (max-width:480px){.dial{left:calc((100vw - var(--tilt))/2 - 4px)}}

@@ -26,9 +26,12 @@ export class Modes {
   /** показать состояние на телеграфе и передать его погоде */
   sync() { for (const g in this.state) this.dial.set(g, this.state[g]); this.apply(); }
   apply() {
-    const { weather, wind, night } = this.state; Object.assign(this.env.target, { weather, wind, night, boost: this.boost }); press('#b-boost', this.boost); document.body.classList.toggle('night', !!night);
+    const { weather, wind, night } = this.state; Object.assign(this.env.target, { weather, wind, night, boost: this.boost }); $('#b-boost').classList.toggle('on', this.boost); $('#b-boost b').textContent = this.boost ? 'Выключить форсаж' : 'Включить форсаж!'; document.body.classList.toggle('night', !!night);
     // на форсаже котёл отбивает мороз от города, снаружи холод прежний
     const cold = WEATHER[weather].t - night * 9 - wind * 5, t = this.boost ? Math.round(9 + cold / 8) : cold - 29; $('#temp').innerHTML = `${this.boost ? 'В городе' : 'Снаружи'} <b>${t > 0 ? '+' : ''}${String(t).replace('-', '−')} °C</b>`;
   }
-  tick(dt) { if (!this.cycle) return; this.clock += dt; if (this.clock > HALF_DAY) { this.clock = 0; this.state.night = 1 - this.state.night; this.sync(); } }
+  tick(dt) {
+    const melt = this.env.cur.melt.toFixed(2); if (melt !== this.melt) { this.melt = melt; $('#b-boost').style.setProperty('--melt', melt); }   // полоса жара на кнопке
+    if (!this.cycle) return; this.clock += dt; if (this.clock > HALF_DAY) { this.clock = 0; this.state.night = 1 - this.state.night; this.sync(); }
+  }
 }
