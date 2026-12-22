@@ -1,5 +1,5 @@
 // Угломер: показывает наклон камеры в градусах, рычаг можно тянуть
-import { scale, iron, FACE, EDGE } from './gauge.js';
+import { scale, iron, bronze, FACE, EDGE } from './gauge.js';
 
 const SIZE = 178, C = SIZE, R = 150, { at, pt, sector } = scale(C, C, -90);   // 0 - вдоль земли, 90 - отвесно вниз
 const STEPS = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 10, PageDown: -10 };
@@ -7,9 +7,9 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
 function draw(lo, hi) {
   let ticks = ''; for (let d = 5; d < 90; d += 5) ticks += `M${pt(R - 5, d)}L${pt(d % 15 ? R - 11 : R - 17, d)}`;
-  // цифры рисуем дважды: тёмные на эмали и светлые на красном
+  // цифры рисуем дважды: тёмные на эмали и светлые на бронзе
   const nums = [20, 45, 70].map((d) => { const [x, y] = at(115.5, d); return `<text x="${x.toFixed(2)}" y="${y.toFixed(2)}">${d}</text>`; }).join('');
-  return `<svg viewBox="0 0 ${SIZE} ${SIZE}" role="slider" tabindex="0" aria-label="Наклон камеры" aria-valuemin="${lo}" aria-valuemax="${hi}"><defs>${iron('bt')}<clipPath id="tc"><path class="fill"/></clipPath></defs>
+  return `<svg viewBox="0 0 ${SIZE} ${SIZE}" role="slider" tabindex="0" aria-label="Наклон камеры" aria-valuemin="${lo}" aria-valuemax="${hi}"><defs>${iron('bt')}${bronze('bzt')}<clipPath id="tc"><path class="fill"/></clipPath></defs>
     <path d="${sector(0, R + 5, 0, 90)}" fill="url(#bt)"/><path d="${sector(0, R, 0, 90)}" fill="${FACE}"/>
     <path class="ring" d="${sector(100, R - 4, .8, 89.2)}"/><path class="fill"/><path d="${ticks}" stroke="#1b2830" stroke-width="2"/>
     <g class="num">${nums}</g><g class="num in" clip-path="url(#tc)">${nums}</g>

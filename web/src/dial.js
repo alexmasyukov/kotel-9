@@ -1,5 +1,5 @@
 // Машинный телеграф: внешнее кольцо - погода, среднее - ветер, ступица - день и ночь
-import { scale, iron, FACE, EDGE } from './gauge.js';
+import { scale, iron, bronze, FACE, EDGE } from './gauge.js';
 
 const CX = 215, CY = 206, { arc, sector } = scale(CX, CY);
 const RINGS = {
@@ -23,7 +23,7 @@ const lever = (g, inner) => `<g class="lev" data-l="${g}" style="transform-origi
 
 /** on(кольцо, значение) - человек выбрал деление */
 export function makeDial(root, on) {
-  root.innerHTML = `<svg viewBox="0 0 430 212" aria-label="Управление погодой"><defs>${iron('br')}</defs>
+  root.innerHTML = `<svg viewBox="0 0 430 ${CY}" aria-label="Управление погодой"><defs>${iron('br')}${bronze('bz')}</defs>
     <path d="${sector(0, 204, -90, 90)}" fill="url(#br)"/><path d="${sector(0, 199, -90, 90)}" fill="${FACE}"/>
     ${Object.entries(RINGS).map(([g, ring]) => `<g role="radiogroup" aria-label="${ring.label}">${ring.items.map((_, i) => segment(g, ring, i)).join('')}</g>`).join('')}
     ${lever('weather', `<path d="M${CX - 3} ${CY - 189}h6l3 -20h-12z" fill="url(#br)"/><circle cx="${CX}" cy="${CY - 213}" r="8.5" fill="url(#br)" stroke="${EDGE}" stroke-width="1.5"/>`)}

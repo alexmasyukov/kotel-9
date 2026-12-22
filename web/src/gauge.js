@@ -1,7 +1,10 @@
-// Общие детали нижних пультов: дуги, секторы и чёрное железо
+// Общие детали нижних пультов: дуги, секторы и чёрное железо с бронзой
 const D = Math.PI / 180;
 export const FACE = '#141c21', EDGE = '#0b1013';
-export const iron = (id) => `<linearGradient id="${id}" x2="0" y2="1"><stop stop-color="#66747b"/><stop offset=".4" stop-color="#2c373d"/><stop offset="1" stop-color="#10171b"/></linearGradient>`;
+const metal = (dir, stops) => (id) => `<linearGradient id="${id}" ${dir}>${stops.map(([at, color]) => `<stop offset="${at}" stop-color="${color}"/>`).join('')}</linearGradient>`;
+export const iron = metal('x2="0" y2="1"', [[0, '#66747b'], [.4, '#2c373d'], [1, '#10171b']]);
+// полированная бронза: косой блик, тень за ним и слабый отсвет у дальнего края
+export const bronze = metal('x2="1" y2="1"', [[0, '#6b4622'], [.16, '#a8763f'], [.3, '#f3d6a4'], [.38, '#cf9f62'], [.55, '#8f6231'], [.76, '#5f3e1d'], [.9, '#b98750'], [1, '#7a5229']]);
 
 /** круговая шкала с центром cx, cy; углы в градусах по часовой стрелке, ноль повёрнут на from от направления вверх */
 export function scale(cx, cy, from = 0) {
