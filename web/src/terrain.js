@@ -62,7 +62,15 @@ export function buildTerrain(mask) {
       vec3 c = mix(snow, slush, path);
       c = mix(c, mud, clamp(path*smoothstep(.45,.75,n3*.5+n2*.5+hot*.4)*.9,0.,1.));
       float bare = clamp(hot*(1.25-uCover*.45) + path*hot*.4,0.,1.);
-      c = mix(c, mud*(1.05-.25*n2), smoothstep(.25,.75,bare + (n3-.5)*.5));
+      // форсаж: снег держится только пятнами, примерно на десятой части земли
+      float melt = meltAt(r+(n1-.5)*16.+(n2-.5)*6.), left = smoothstep(.60,.70,n1*.35+n2*.45+n3*.2);
+      float thaw = melt*(1.-left*.9); bare = max(bare, thaw);
+      // земля берёт шум под другими углами и с изгибом, иначе на большой площади видна сетка повторов
+      vec2 bend = vec2(n1,n2)*5.; float e1 = texture2D(uNoise,mat2(.8,.6,-.6,.8)*q*.071+.2).g, e2 = texture2D(uNoise,mat2(.5,.866,-.866,.5)*(q+bend)*.23).b, e3 = texture2D(uNoise,mat2(.94,-.34,.34,.94)*(q-bend)*.9).b;
+      float grit = e1*.45+e2*.35+e3*.2;
+      vec3 earth = mix(vec3(.075,.060,.050),vec3(.23,.195,.155),smoothstep(.28,.72,grit)); earth = mix(earth, vec3(.17,.175,.175)*(.7+.6*e2), smoothstep(.55,.72,e1)*.7);
+      vec3 soil = mix(mud*(1.05-.25*n2), earth, thaw);
+      c = mix(c, soil, smoothstep(.25,.75,bare + (n3-.5)*.5*(1.-thaw)));
       c *= 1.-.62*mk.g;
       diffuseColor.rgb = c;
       float wet = smoothstep(.45,.95,bare)*smoothstep(.42,.6,n2);
@@ -71,7 +79,7 @@ export function buildTerrain(mask) {
       totalEmissiveRadiance += c*vec3(1.,.47,.16)*mk.b*mix(.10,1.05,uNight);
       // угли под решётками у топки
       totalEmissiveRadiance += vec3(1.,.22,.03)*smoothstep(12.5,8.6,r)*smoothstep(.52,.7,n2)*n3*.55*uFire;
-      normal = normalize(normal + (viewMatrix*vec4((n3-.5)*.5+(n2-.5)*.6,0.,(n4-.5)*.45+(n1-.5)*.5,0.)).xyz*(1.-wet)*.55);
+      normal = normalize(normal + (viewMatrix*vec4((n3-.5)*.5+(n2-.5)*.6,0.,(n4-.5)*.45+(n1-.5)*.5,0.)).xyz*(1.-wet)*.55*(1.-.8*thaw));
       // искры наста
       float sp = pow(texture2D(uNoise,q*5.3).a,22.)*(1.-path)*(1.-bare); totalEmissiveRadiance += vec3(.8,.9,1.)*sp*(1.-uNight)*.5;`,
   });
@@ -123,6 +131,6 @@ export const ICE = `
   vec3 c = mix(deep, mid, smoothstep(.2,.75,n1*.6+n2*.4+st*.18)); c = mix(c, pale, smoothstep(.50,1.0,n3*.5+st*.16+vWP.y*.013+fr*.3));
   float cr = 1.-smoothstep(.0,.03,abs(n1-.5)); c = mix(c, deep*.8, cr*.35);
   float sn = smoothstep(.42,.72, wn.y + (n3-.5)*.55 + uCover*.18); c = mix(c, vec3(.82,.88,.95), sn);
-  float bs = smoothstep(7.,.5,vWP.y+n2*4.); c = mix(c, vec3(.78,.85,.93), bs*.75);
+  float bs = smoothstep(7.,.5,vWP.y+n2*4.)*(1.-.75*smoothstep(.75,1.,uMelt)); c = mix(c, vec3(.78,.85,.93), bs*.75);
   diffuseColor.rgb = c; roughnessFactor = mix(.16+.3*n3,.9,max(sn,bs));
   totalEmissiveRadiance += mix(vec3(.035,.10,.145),vec3(.008,.022,.04),uNight)*(1.-sn)*(.5+n1)*(1.-bs);`;

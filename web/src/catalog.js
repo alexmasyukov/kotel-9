@@ -70,8 +70,8 @@ export class Stage {
       }); }
   }
   // подмена общих uniform-ов на студийные значения на время рендера
-  enter() { const S = this.saved; for (const k of ['uNight', 'uCover', 'uWindN', 'uStorm', 'uPlume']) { S[k] = U[k].value; U[k].value = { uNight: .45, uCover: 0, uWindN: .14 }[k] ?? 0; } S.w = U.uWind.value.clone(); U.uWind.value.set(1.2, .4); S.l = U.uSmokeLit.value.clone(); U.uSmokeLit.value.set(.75, .8, .86); tickMaterials(); }
-  leave() { const S = this.saved; for (const k of ['uNight', 'uCover', 'uWindN', 'uStorm', 'uPlume']) U[k].value = S[k]; U.uWind.value.copy(S.w); U.uSmokeLit.value.copy(S.l); tickMaterials(); }
+  enter() { const S = this.saved; for (const k of ['uNight', 'uCover', 'uWindN', 'uStorm', 'uPlume', 'uMelt', 'uForce']) { S[k] = U[k].value; U[k].value = { uNight: .45, uCover: 0, uWindN: .14 }[k] ?? 0; } S.w = U.uWind.value.clone(); U.uWind.value.set(1.2, .4); S.l = U.uSmokeLit.value.clone(); U.uSmokeLit.value.set(.75, .8, .86); tickMaterials(); }
+  leave() { const S = this.saved; for (const k of ['uNight', 'uCover', 'uWindN', 'uStorm', 'uPlume', 'uMelt', 'uForce']) U[k].value = S[k]; U.uWind.value.copy(S.w); U.uSmokeLit.value.copy(S.l); tickMaterials(); }
   update(dt) { this.t += dt; this.cur?.upd.forEach((f) => f(this.t, dt)); this.ctl.update(); }
 }
 

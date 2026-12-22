@@ -95,7 +95,7 @@ async function boot() {
   const sim = (dt) => {
     env.update(dt); const t = U.uTime.value, wind = U.uWindN.value; tickMaterials();
     city.cart(t, dt); people.update(dt); robots.update(dt, effects.sparks.pts); walker.update(dt, t); modes.tick(dt); ship.update(t, wind);
-    W.mech(0, mechCount(), t, dt, wind); touchMech(); effects.update(env.cur.night);
+    W.mech(0, mechCount(), t, dt, wind); touchMech(); effects.update(env.cur);
     const beat = (t * .27) % 1; if (ram < .76 && beat >= .76) sound.thud(camera.position.distanceTo(city.by.thumper[0].p)); ram = beat;   // удар копра
   };
   const look = (frost, fx, strength) => { post.grade.uFrost.value = frost; post.grade.uFx.value = fx; post.strength = strength; };
@@ -105,7 +105,7 @@ async function boot() {
     camera.updateMatrixWorld(); city.cull(camera); people.draw(camera); robots.draw(camera, city.frustum);
     shadowT += dt; if (shadowT > SHADOW_STEP) { shadowT = 0; env.sun.shadow.needsUpdate = true; }
     effects.snow.tick(camera.position, controls.target, env.cur); effects.drift.tick();
-    look(env.cur.frost, 1, .24 + env.cur.night * .2 + env.cur.storm * .08); post.render(scene, camera); sound.tick(rig.zoom, camera.position.length());
+    look(env.cur.frost * (1 - env.cur.melt * .7), 1, .24 + env.cur.night * .2 + env.cur.storm * .08); post.render(scene, camera); sound.tick(rig.zoom, camera.position.length());
   };
   const drawStage = (dt) => {
     planT += dt; if (planT > PLAN_STEP) { sim(planT); atlas.plan.live(people, robots, ship.group, walker, city.carts); planT = 0; }

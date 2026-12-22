@@ -44,7 +44,12 @@ export const U = {
   uTime: { value: 0 }, uWind: { value: new THREE.Vector2(1, 0) }, uWindN: { value: .1 }, uSnowOff: { value: new THREE.Vector3() },
   uDrift: { value: new THREE.Vector2() }, uDriftA: { value: 0 }, uCover: { value: .3 }, uNight: { value: 0 }, uFire: { value: 1 }, uNoise: { value: makeNoise() },
   uCut: { value: new THREE.Vector3(0, 1, 0) }, uPlume: { value: 0 }, uSmokeLit: { value: new THREE.Color(1, 1, 1) }, uOver: { value: 0 }, uStorm: { value: 0 },
+  uForce: { value: 0 }, uMelt: { value: 0 },   // форсаж: жар топки и докуда дошло тепло
 };
+
+// Форсаж: волна тепла катится от котла и к концу хода доходит до стен впадины, плато над ней остаётся в снегу
+export const MELT = `uniform float uMelt;
+  float meltAt(float r){ return uMelt<.001 ? 0. : (1.-smoothstep(uMelt*78.-15.,uMelt*78.,r))*(1.-smoothstep(62.,66.,r)); }`;
 
 // Ближний к зрителю край ледника опускается, чтобы камера шла в одной плоскости и стена не закрывала город.
 // uCut: xy - направление на камеру, z - сила. Рельеф приседает почти до уровня дна, а то, что стоит на плато, уходит под снег
@@ -87,7 +92,7 @@ export function patch(mat, o = {}) {
         #endif` : ''}`);
     if (o.clamp) s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(.7)); reflectedLight.directDiffuse = min(reflectedLight.directDiffuse, vec3(.6));');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vWP; uniform float uCover,uTime,uNight,uFire; uniform sampler2D uNoise; ${o.fragHead || ''}`)
+      varying vec3 vWP; uniform float uCover,uTime,uNight,uFire; uniform sampler2D uNoise; ${MELT} ${o.fragHead || ''}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         { vec3 wn = inverseTransformDirection(normal, viewMatrix);
         ${o.detail === false ? '' : `float dt = texture2D(uNoise, vWP.xz*.31+vWP.y*vec2(.27,.33)).g*.5 + texture2D(uNoise, vWP.zy*.9+vWP.x*.41).b*.5;
@@ -97,7 +102,7 @@ export function patch(mat, o = {}) {
           float hot = smoothstep(${o.hotOut || '24.'},${o.hotIn || '9.'}, length(vWP.xz));
           float sn = texture2D(uNoise, vWP.xz*.17).r*.6 + texture2D(uNoise, vWP.xz*.7+vWP.y*.2).g*.4;
           float cv = smoothstep(.62,.8, wn.y*.75 + (sn-.5)*.7 + uCover*.55*(1.-hot) - .18 - hot*.5);
-          cv *= smoothstep(.0,.35,uCover);
+          cv *= smoothstep(.0,.35,uCover)*(1.-meltAt(length(vWP.xz)+(sn-.5)*14.));   // после форсажа остаётся только снег самой модели
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.80,.86,.93), cv*.94); roughnessFactor = mix(roughnessFactor,.85,cv); metalnessFactor *= 1.-cv;`}
         }`);
     o.after?.(s);
@@ -168,6 +173,7 @@ const DAY = { top: C('#4f7fae'), hor: C('#c3d3df'), sunC: C('#ffdcb0'), hemiS: C
 const NIGHT = { top: C('#050b1a'), hor: C('#16243b'), sunC: C('#7fa3d8'), hemiS: C('#37527d'), hemiG: C('#101827'), hemi: .52, dir: .62, fog: C('#121e33'), env: .13 };
 const GREY_D = C('#a7b4c0'), GREY_N = C('#141d2c');
 
+const HEAT_UP = 9, COOL = 16;   // за сколько секунд форсаж растапливает впадину и за сколько её снова заносит
 const CLEAR = 42;   // ближе этого туман в полную силу, дальше его не прибавляется
 const TMP = Array.from({ length: 16 }, () => new THREE.Color()), DIR = new THREE.Vector3(); let ti = 0;
 
@@ -186,8 +192,8 @@ export class Environment {
     this.torch = new THREE.PointLight('#ff8a3a', 0, 60, 1.6); this.torch.position.set(0, 28, 0);
     scene.add(this.fire, this.torch);
     scene.fog = new THREE.FogExp2(0xffffff, .004);
-    this.cur = { night: 0, cover: .3, fog: .003, n: 0, over: .1, sun: 1, frost: 0, storm: 0, fall: 1.2, wv: 1.6, wn: .12 };
-    this.target = { night: 0, weather: 'clear', wind: 0 };
+    this.cur = { night: 0, cover: .3, fog: .003, n: 0, over: .1, sun: 1, frost: 0, storm: 0, fall: 1.2, wv: 1.6, wn: .12, force: 0, melt: 0 };
+    this.target = { night: 0, weather: 'clear', wind: 0, boost: false };
     this.az = 0; this.gust = 1; this.snap = true;
     // карта отражений из дневного неба
     this.apply();
@@ -200,7 +206,9 @@ export class Environment {
     const c = this.cur, T = WEATHER[this.target.weather], W = WIND[this.target.wind], k = this.snap ? 1 : 1 - Math.exp(-dt * 1.1);
     for (const p of ['cover', 'fog', 'n', 'over', 'sun', 'frost', 'storm', 'fall']) c[p] += (T[p] - c[p]) * k;
     c.night += (this.target.night - c.night) * (this.snap ? 1 : 1 - Math.exp(-dt * .9));
-    c.wv += (W.v - c.wv) * k; c.wn += (W.n - c.wn) * k; this.snap = false;
+    c.wv += (W.v - c.wv) * k; c.wn += (W.n - c.wn) * k;
+    const b = +this.target.boost; c.force += (b - c.force) * (this.snap ? 1 : 1 - Math.exp(-dt * 1.3)); c.melt = this.snap ? b : Math.min(1, Math.max(0, c.melt + dt * (b ? 1 / HEAT_UP : -1 / COOL)));
+    U.uForce.value = c.force; U.uMelt.value = c.melt; this.snap = false;
     const t = U.uTime.value += dt;
     this.gust = .82 + .3 * Math.sin(t * .37) * Math.sin(t * .83 + 1) + .22 * Math.sin(t * 1.9) * Math.sin(t * .29);
     const a = -.5 + .22 * Math.sin(t * .07), v = c.wv * this.gust;
@@ -228,7 +236,7 @@ export class Environment {
     this.hemi.intensity = THREE.MathUtils.lerp(DAY.hemi, NIGHT.hemi, n) * (1 + c.over * .25);
     this.scene.environmentIntensity = THREE.MathUtils.lerp(DAY.env, NIGHT.env, n) * (1 - c.over * .25);
     this.scene.fog.color.copy(mix(DAY.fog, NIGHT.fog)).lerp(grey, c.over * .6); this.scene.fog.density = c.fog;
-    const f = U.uFire.value;
+    const f = U.uFire.value * (1 + c.force * .8);
     this.fire.intensity = THREE.MathUtils.lerp(130, 430, n) * f; this.torch.intensity = THREE.MathUtils.lerp(55, 150, n) * f;
     U.uSmokeLit.value.copy(this.hemi.color).multiplyScalar(this.hemi.intensity * .55).add(TMP[ti++ % 16].copy(this.sun.color).multiplyScalar(this.sun.intensity * .16));
   }

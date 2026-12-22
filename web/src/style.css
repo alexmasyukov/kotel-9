@@ -112,5 +112,7 @@ body[data-tab=map] .corner,body[data-tab=map] .tilt{display:none}
 @media (prefers-reduced-motion:reduce){.dial .lev,.load{transition:none}}
 /* пальцу нужны деления покрупнее, чем мыши */
 @media (hover:none) and (pointer:coarse){:root{--dial:min(270px,66vw);--tilt:min(112px,28vw)}.keys{display:none}}
+/* на узком экране вкладки встают рядом с названием, а кнопки занимают свою строку */
+@media (max-width:560px){.tabs{grid-column:2;grid-row:1;gap:16px}.tabs button{font-size:17px}.tools{grid-column:1/-1;grid-row:2;justify-content:space-between}.tools button{white-space:nowrap;padding-inline:7px}}
 /* на узком экране пульт сдвигается влево, чтобы угломер встал рядом, а не над ним */
 @media (max-width:480px){.dial{left:calc((100vw - var(--tilt))/2 - 4px)}}

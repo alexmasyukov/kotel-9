@@ -46,9 +46,9 @@ export class Sound {
   /** zoom: 0 - камера отведена до упора, 1 - вплотную; fire - расстояние до генератора */
   tick(zoom, fire) {
     if (!this.live) return;
-    const w = U.uWindN.value, T = U.uTime.value, t = this.c.currentTime, all = .35 + .65 * zoom, heat = clamp(1 - fire / FIRE) ** 2;
+    const w = U.uWindN.value, T = U.uTime.value, t = this.c.currentTime, all = .35 + .65 * zoom, heat = clamp(1 - fire / FIRE) ** 2, force = U.uForce.value;
     this.wind((.05 + w * .5) * all, .3, 260 + w * 420); this.howl(Math.max(0, w - .25) * .3 * all, .4, 620 + 420 * w + 160 * Math.sin(T * .8));
-    this.roar(heat * 1.1, .3); this.hiss(heat * .035 * (1 + .6 * Math.sin(T * 2.4)), .1);
+    this.roar(heat * 1.1 * (1 + force * .8), .3, 140 + force * 90); this.hiss(heat * (.035 + force * .05) * (1 + .6 * Math.sin(T * 2.4)), .1);
     if (t > this.next) { this.next = t + .55 + Math.random() * 1.6; this.clank(.004 + zoom * zoom * .08); }
   }
   /** удар парового копра */
