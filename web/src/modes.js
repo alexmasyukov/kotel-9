@@ -1,0 +1,30 @@
+// Погода, ветер и время суток: телеграф, клавиши 1-6 и N, автоматическая смена суток
+import { WEATHER } from './env.js';
+import { makeDial } from './dial.js';
+import { $, press } from './dom.js';
+
+const HOT = { Digit1: ['weather', 'clear'], Digit2: ['weather', 'snow'], Digit3: ['weather', 'storm'], Digit4: ['wind', 0], Digit5: ['wind', 1], Digit6: ['wind', 2] };
+const HALF_DAY = 30;   // секунд до смены дня и ночи
+
+export class Modes {
+  constructor(env, Q) {
+    this.env = env; this.state = { weather: 'snow', wind: 0, night: 0 }; this.cycle = false; this.clock = 0; const s = this.state;
+    if (WEATHER[Q.get('weather')]) s.weather = Q.get('weather'); if (Q.get('wind')) s.wind = Math.min(2, +Q.get('wind') | 0); if (Q.get('night')) s.night = 1;
+    this.dial = makeDial($('#dial'), (g, value) => { s[g] = value; if (g === 'night') this.setCycle(false); this.apply(); });
+    $('#b-cycle').onclick = () => { this.setCycle(!this.cycle); this.clock = HALF_DAY; };   // первая смена сразу
+    addEventListener('keydown', (e) => { if (!e.metaKey && !e.ctrlKey && !e.altKey && !e.repeat) this.key(e.code.replace('Numpad', 'Digit')); });
+    this.sync();
+  }
+  key(code) {
+    if (code === 'KeyN') { this.state.night = 1 - this.state.night; this.setCycle(false); } else if (HOT[code]) { const [g, value] = HOT[code]; this.state[g] = value; } else return;
+    this.sync();
+  }
+  setCycle(on) { this.cycle = on; press('#b-cycle', on); }
+  /** показать состояние на телеграфе и передать его погоде */
+  sync() { for (const g in this.state) this.dial.set(g, this.state[g]); this.apply(); }
+  apply() {
+    const { weather, wind, night } = this.state; Object.assign(this.env.target, { weather, wind, night }); document.body.classList.toggle('night', !!night);
+    const t = -29 + WEATHER[weather].t - night * 9 - wind * 5; $('#temp').innerHTML = `Снаружи <b>${String(t).replace('-', '−')} °C</b>`;
+  }
+  tick(dt) { if (!this.cycle) return; this.clock += dt; if (this.clock > HALF_DAY) { this.clock = 0; this.state.night = 1 - this.state.night; this.sync(); } }
+}
