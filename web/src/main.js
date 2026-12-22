@@ -95,7 +95,7 @@ async function boot() {
   const sim = (dt) => {
     env.update(dt); const t = U.uTime.value, wind = U.uWindN.value; tickMaterials();
     city.cart(t, dt); people.update(dt); robots.update(dt, effects.sparks.pts); walker.update(dt, t); modes.tick(dt); ship.update(t, wind);
-    W.mech(0, mechCount(), t, dt, wind); touchMech(); effects.update(env.cur);
+    W.mech(0, mechCount(), t, dt, wind); city.strain(t, dt, wind); touchMech(); effects.update(env.cur);
     const beat = (t * .27) % 1; if (ram < .76 && beat >= .76) sound.thud(camera.position.distanceTo(city.by.thumper[0].p)); ram = beat;   // удар копра
   };
   const look = (frost, fx, strength) => { post.grade.uFrost.value = frost; post.grade.uFx.value = fx; post.strength = strength; };

@@ -25,18 +25,18 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .tools button[aria-pressed=true],.acts button[aria-pressed=true]{color:var(--ink);background:var(--brass);box-shadow:none}
 
 /* форсаж: раскалённая пластина в чугунной раме на заклёпках, единственная кричащая вещь на экране */
-.boost{--rivet:radial-gradient(circle at 40% 35%,#9aa8ae 0 1px,#46535a 2px 3px,transparent 3.6px);grid-column:3;grid-row:2;justify-self:end;margin-top:-8px;padding:11px;border-radius:7px;background:var(--rivet) 1px 1px/11px 11px no-repeat,var(--rivet) calc(100% - 1px) 1px/11px 11px no-repeat,var(--rivet) 1px calc(100% - 1px)/11px 11px no-repeat,var(--rivet) calc(100% - 1px) calc(100% - 1px)/11px 11px no-repeat,linear-gradient(#4a575e,#222b30 40%,#12181b);box-shadow:inset 0 1px 0 #8b999f,0 0 0 1px #0b1013,0 5px 16px #0b1013b3,0 0 34px 5px #ff5a1f8c;animation:blaze 1.5s ease-in-out infinite alternate}
-.boost .face{position:relative;display:flex;align-items:center;gap:12px;padding:10px 20px 13px 16px;border-radius:3px;overflow:hidden;color:#fff3dc;background:radial-gradient(120% 160% at 50% 115%,#ffc14d,#f4641c 38%,#c4270d 72%,#8f1608);box-shadow:inset 0 0 0 1px #ffcf8a80,inset 0 2px 9px #5a0c02}
-.boost b{font:400 29px/1 var(--disp);white-space:nowrap;text-shadow:0 1px 0 #6d1204,0 0 9px #6d1204,0 2px 5px #6d1204}
-.boost svg{width:25px;flex:none;fill:#ffd35e;filter:drop-shadow(0 1px 3px #6d1204)}.boost .core{fill:#fffbe6}
+.boost{--rivet:radial-gradient(circle at 40% 35%,#9aa8ae 0 .6px,#46535a 1.2px 1.7px,transparent 2.1px);grid-column:3;grid-row:2;justify-self:end;margin-top:-12px;padding:6px;border-radius:5px;background:var(--rivet) 0 0/6px 6px no-repeat,var(--rivet) 100% 1px/6px 6px no-repeat,var(--rivet) 1px 100%/6px 6px no-repeat,var(--rivet) 100% 100%/6px 6px no-repeat,linear-gradient(#4a575e,#222b30 40%,#12181b);box-shadow:inset 0 1px 0 #8b999f,0 0 0 1px #0b1013,0 3px 10px #0b1013b3,0 0 20px 3px #ff5a1f8c;animation:blaze 1.5s ease-in-out infinite alternate}
+.boost .face{position:relative;display:flex;align-items:center;gap:6px;padding:4px 10px 6px 8px;border-radius:2px;overflow:hidden;color:#fff3dc;background:radial-gradient(120% 160% at 50% 115%,#ffc14d,#f4641c 38%,#c4270d 72%,#8f1608);box-shadow:inset 0 0 0 1px #ffcf8a80,inset 0 2px 9px #5a0c02}
+.boost b{font:400 16px/1 var(--disp);white-space:nowrap;text-shadow:0 1px 0 #6d1204,0 0 5px #6d1204,0 1px 3px #6d1204}
+.boost svg{width:12px;flex:none;fill:#ffd35e;filter:drop-shadow(0 1px 3px #6d1204)}.boost .core{fill:#fffbe6}
 .boost:hover .face{filter:brightness(1.14) saturate(1.08)}
 .boost:active{transform:translateY(2px)}.boost:active .face{filter:brightness(.88)}
 .boost:focus-visible{outline:3px solid #fff}
 /* включён: пластина темнеет, снизу растёт полоса жара */
-.boost.on{animation:none;box-shadow:inset 0 1px 0 #8b999f,0 0 0 1px #0b1013,0 5px 16px #0b1013b3,0 0 18px 1px #ff5a1f59}
+.boost.on{animation:none;box-shadow:inset 0 1px 0 #8b999f,0 0 0 1px #0b1013,0 3px 10px #0b1013b3,0 0 10px 1px #ff5a1f59}
 .boost.on .face{color:#ffc27a;background:linear-gradient(#2a1510,#160b08);box-shadow:inset 0 0 0 1px #ff8a3a59,inset 0 2px 9px #000}
-.boost .face::after{content:'';position:absolute;inset:auto 0 0;height:5px;background:linear-gradient(90deg,#c4270d,#ff7a22 60%,#ffd97a);transform:scaleX(var(--melt,0));transform-origin:0 50%}
-@keyframes blaze{to{box-shadow:inset 0 1px 0 #8b999f,0 0 0 1px #0b1013,0 5px 16px #0b1013b3,0 0 58px 14px #ff6a26c4}}
+.boost .face::after{content:'';position:absolute;inset:auto 0 0;height:3px;background:linear-gradient(90deg,#c4270d,#ff7a22 60%,#ffd97a);transform:scaleX(var(--melt,0));transform-origin:0 50%}
+@keyframes blaze{to{box-shadow:inset 0 1px 0 #8b999f,0 0 0 1px #0b1013,0 3px 10px #0b1013b3,0 0 32px 8px #ff6a26c4}}
 body[data-tab=map] .boost{display:none}
 
 /* машинный телеграф */
@@ -118,7 +118,7 @@ body[data-tab=map] .corner,body[data-tab=map] .tilt{display:none}
   .brand h1{font-size:29px}.brand p{font-size:15px}
   .tabs{grid-column:1/-1;grid-row:2;gap:22px}.tabs button{font-size:18px}
   .fps{margin:0}.fps span{display:none}
-  .boost{grid-column:1/-1;grid-row:3;margin-top:0;padding:10px}.boost b{font-size:25px}.boost .face{padding:8px 16px 11px 13px}.boost svg{width:21px}
+  .boost{grid-column:1/-1;grid-row:3;margin-top:0}
   .tools{gap:5px;padding-top:2px}.tools button{padding:5px 8px 6px;font-size:15px}
   .corner{left:14px;right:14px;bottom:calc(var(--dial)*.53)}.corner .plate{width:100%}.keys p{max-width:min(250px,calc(100vw - 140px))}
   .atlas{width:100%;top:auto;height:37vh;padding:10px 14px 0;flex-direction:row;background:#17242df2}

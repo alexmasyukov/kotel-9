@@ -44,12 +44,12 @@ export const U = {
   uTime: { value: 0 }, uWind: { value: new THREE.Vector2(1, 0) }, uWindN: { value: .1 }, uSnowOff: { value: new THREE.Vector3() },
   uDrift: { value: new THREE.Vector2() }, uDriftA: { value: 0 }, uCover: { value: .3 }, uNight: { value: 0 }, uFire: { value: 1 }, uNoise: { value: makeNoise() },
   uCut: { value: new THREE.Vector3(0, 1, 0) }, uPlume: { value: 0 }, uSmokeLit: { value: new THREE.Color(1, 1, 1) }, uOver: { value: 0 }, uStorm: { value: 0 },
-  uForce: { value: 0 }, uMelt: { value: 0 },   // форсаж: жар топки и докуда дошло тепло
+  uForce: { value: 0 }, uJet: { value: 0 }, uMelt: { value: 0 },   // форсаж: жар топки, набежавшее ускоренное время пламени и докуда дошло тепло
 };
 
-// Форсаж: волна тепла катится от котла и к концу хода доходит до стен впадины, плато над ней остаётся в снегу
+// Форсаж: волна тепла стартует от кромки снега у котла (ближе снега и так нет) и доходит до стен впадины, плато над ней остаётся в снегу
 export const MELT = `uniform float uMelt;
-  float meltAt(float r){ return uMelt<.001 ? 0. : (1.-smoothstep(uMelt*78.-15.,uMelt*78.,r))*(1.-smoothstep(62.,66.,r)); }`;
+  float meltAt(float r){ float f = 22.+uMelt*56.; return uMelt<.001 ? 0. : smoothstep(0.,.05,uMelt)*(1.-smoothstep(f-15.,f,r))*(1.-smoothstep(62.,66.,r)); }`;
 
 // Ближний к зрителю край ледника опускается, чтобы камера шла в одной плоскости и стена не закрывала город.
 // uCut: xy - направление на камеру, z - сила. Рельеф приседает почти до уровня дна, а то, что стоит на плато, уходит под снег
@@ -173,7 +173,7 @@ const DAY = { top: C('#4f7fae'), hor: C('#c3d3df'), sunC: C('#ffdcb0'), hemiS: C
 const NIGHT = { top: C('#050b1a'), hor: C('#16243b'), sunC: C('#7fa3d8'), hemiS: C('#37527d'), hemiG: C('#101827'), hemi: .52, dir: .62, fog: C('#121e33'), env: .13 };
 const GREY_D = C('#a7b4c0'), GREY_N = C('#141d2c');
 
-const HEAT_UP = 9, COOL = 16;   // за сколько секунд форсаж растапливает впадину и за сколько её снова заносит
+const HEAT_UP = 6.5, COOL = 11.5, JET = 2.6;   // за сколько секунд форсаж растапливает впадину и за сколько её снова заносит; JET - насколько быстрее работает котёл
 const CLEAR = 42;   // ближе этого туман в полную силу, дальше его не прибавляется
 const TMP = Array.from({ length: 16 }, () => new THREE.Color()), DIR = new THREE.Vector3(); let ti = 0;
 
@@ -207,8 +207,8 @@ export class Environment {
     for (const p of ['cover', 'fog', 'n', 'over', 'sun', 'frost', 'storm', 'fall']) c[p] += (T[p] - c[p]) * k;
     c.night += (this.target.night - c.night) * (this.snap ? 1 : 1 - Math.exp(-dt * .9));
     c.wv += (W.v - c.wv) * k; c.wn += (W.n - c.wn) * k;
-    const b = +this.target.boost; c.force += (b - c.force) * (this.snap ? 1 : 1 - Math.exp(-dt * 1.3)); c.melt = this.snap ? b : Math.min(1, Math.max(0, c.melt + dt * (b ? 1 / HEAT_UP : -1 / COOL)));
-    U.uForce.value = c.force; U.uMelt.value = c.melt; this.snap = false;
+    const b = +this.target.boost; c.force += (b - c.force) * (this.snap ? 1 : 1 - Math.exp(-dt * (b ? 5 : 1.3))); c.melt = this.snap ? b : Math.min(1, Math.max(0, c.melt + dt * (b ? 1 / HEAT_UP : -1 / COOL)));
+    U.uForce.value = c.force; U.uJet.value += dt * c.force * JET; U.uMelt.value = c.melt; this.snap = false;
     const t = U.uTime.value += dt;
     this.gust = .82 + .3 * Math.sin(t * .37) * Math.sin(t * .83 + 1) + .22 * Math.sin(t * 1.9) * Math.sin(t * .29);
     const a = -.5 + .22 * Math.sin(t * .07), v = c.wv * this.gust;
@@ -218,7 +218,7 @@ export class Environment {
     U.uCover.value = c.cover; U.uNight.value = c.night; U.uOver.value = c.over; U.uStorm.value = c.storm;
     U.uDriftA.value = Math.min(1, (.12 + c.storm * .75 + c.cover * .1) * Math.max(0, c.wn * 1.25 - .08)) * (.6 + .4 * this.gust);
     U.uPlume.value = Math.max(0, c.wn - .2) * (.55 + .6 * c.storm);
-    U.uFire.value = .9 + .1 * Math.sin(t * 9.1) * Math.sin(t * 5.3) + .08 * Math.sin(t * 17.3 + Math.sin(t * 3)) ;
+    U.uFire.value = .9 + .1 * Math.sin(t * 9.1) * Math.sin(t * 5.3) + .08 * Math.sin(t * 17.3 + Math.sin(t * 3)) + c.force * (.17 * Math.sin(t * 31) * Math.sin(t * 7.3) + .09 * Math.sin(t * 47 + 2 * Math.sin(t * 5)));   // на форсаже огонь бьётся чаще и сильнее
     this.apply();
   }
   /** dist - до точки взгляда: чем дальше отведена камера, тем реже туман, иначе город тонет в молоке */

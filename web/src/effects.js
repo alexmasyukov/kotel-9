@@ -15,6 +15,10 @@ export class Effects {
     scene.add(makeSmoke(city.smoke));
     // на форсаже земля парит: места по спирали, чтобы закрыть впадину ровно
     this.vapor = { value: 0 }; this.steam = makeSmoke([...Array(VENTS)].map((_, i) => { const r = 14 + 42 * Math.sqrt((i + .5) / VENTS), a = i * 2.39996; return { p: new THREE.Vector3(Math.cos(a) * r, .2, Math.sin(a) * r), kind: 'steam', n: 5, size: [1.1, 5.2], rise: 5.5, life: 5, op: .34 }; }), { gain: this.vapor }); scene.add(this.steam);
+    // котёл на форсаже: пар бьёт из клапанов, трубы валят гуще
+    this.push = { value: 0 }; const jets = [...Array(10)].map((_, i) => { const a = i * Math.PI / 5 + .3, r = i % 2 ? 6.6 : 5.6; return { p: new THREE.Vector3(Math.cos(a) * r, i % 2 ? 9.5 : 15.6, Math.sin(a) * r), kind: 'steam', n: 9, size: [.18, 2], rise: 7.5, life: .95, op: .55 }; });
+    const stacks = marks(A.generator, 'generator', /^smoke/).map(({ p }) => ({ p, kind: 'coal', n: 14, size: [.8, 5], rise: 19, life: 3.4, op: .6 }));
+    this.exhaust = makeSmoke([...jets, ...stacks], { gain: this.push }); scene.add(this.exhaust);
     // дым машин: по две трубы у робота, затем дирижабль и три точки «Мамонта»
     const coal = () => ({ p: at0(), kind: 'coal', n: 16, size: [.4, 2.6] });
     this.smoke = makeSmoke([...robots.list.flatMap(() => [{ p: at0(), kind: 'puff', n: 7 }, { p: at0(), kind: 'puff', n: 7 }]), { p: at0(), kind: 'puff', n: 12, size: [.25, 1.7], life: 3 }, coal(), coal(), { p: at0(), kind: 'steam' }], { dynamic: true });
@@ -33,7 +37,7 @@ export class Effects {
   }
   /** привязать дым и огни к машинам после того, как ядро посчитало их позы */
   update({ night, melt, force }) {
-    this.vapor.value = Math.sin(Math.PI * Math.min(melt, .85)) * (.35 + .65 * force); this.steam.visible = this.vapor.value > .01;   // гуще всего, пока снег тает
+    this.vapor.value = Math.sin(Math.PI * Math.min(melt, .85)) * (.35 + .65 * force); this.steam.visible = this.vapor.value > .01; this.push.value = force; this.exhaust.visible = force > .01;   // гуще всего, пока снег тает
     const { v, smoke, halos: { at }, walker } = this, n = this.robots.list.length, O = MEM.rOut;
     for (let k = 0; k < n; k++) for (let j = 0; j < 5; j++) { const o = (k * 5 + j) * 4; if (j < 2) smoke.setOrigin(k * 2 + j, O[o], O[o + 1], O[o + 2]); else at.setXYZ(k * 3 + j - 2, O[o], O[o + 1], O[o + 2]); }
     v.copy(this.ship.funnel).applyMatrix4(this.ship.group.matrixWorld); smoke.setOrigin(n * 2, v.x, v.y, v.z);

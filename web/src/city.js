@@ -171,7 +171,7 @@ export const setMechBase = (i, el) => MEM.mech.set(el, i * DIM.MF);
 // ---------- город ----------
 const Y = new THREE.Vector3(0, 1, 0);
 export function buildCity(A) {
-  const g = new THREE.Group(), smoke = [], lights = [], sparks = [], pick = [], beams = [], solids = [], proxies = new THREE.Group(), by = {}; proxies.visible = false;
+  const g = new THREE.Group(), smoke = [], lights = [], sparks = [], pick = [], beams = [], boiler = { nodes: [], parts: [] }, solids = [], proxies = new THREE.Group(), by = {}; proxies.visible = false;
   const mat = (x, y, z, ry, s = 1) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(Y, ry), new THREE.Vector3(s, s, s));
   for (const [key, deg, r, s = 1, rot = 0] of PLACES) {
     const p = polar(deg, r); p.y = r > FLOOR + 5 ? surfaceY(p.x, p.z) - .25 : groundY(p.x, p.z) * (r > 40 ? .8 : 1);
@@ -221,14 +221,14 @@ export function buildCity(A) {
       mats.forEach((x, k) => { MEM.statM.set(x.elements, (from + k) * 16); c.copy(bs.center).applyMatrix4(x); MEM.statS.set([c.x, c.y, c.z, bs.radius * list[k].s], (from + k) * 4); });
       MEM.batch.set([from, n, LOD[key] || 60, 0, 0, 0], i * 6); if (body) body.from = from;
       const near = instanced(geo, m.material, MEM.near, from, n), far = instanced(slice(geo, geo.userData.far), m.material, MEM.far, from, n), sh = instanced(slice(geo, geo.userData.shadow), m.material, MEM.statM, from, n, { shadow: !DECK.has(key), dynamic: false });
-      sh.userData = { key, list, gen: key === 'generator' }; near.count = far.count = 0; g.add(near, far); if (!DECK.has(key)) proxies.add(sh); pick.push(sh); batches.push([near, far]);
+      sh.userData = { key, list, gen: key === 'generator' }; near.count = far.count = 0; g.add(near, far); if (!DECK.has(key)) proxies.add(sh); pick.push(sh); batches.push([near, far]); if (key === 'generator') boiler.parts.push(near, far);
     } return mats;
   };
   for (const [key, all] of Object.entries(by)) {
     const S = A[key], groups = [all.filter((l) => !l.mir), all.filter((l) => l.mir)], mk = marks(S, key, /^(smoke|steam|light|spark|fire)/);
     groups.forEach((list, mir) => {
       const mats = addBatch(key, list, mir); if (!list.length) return;
-      if (!mir) { const holder = new THREE.Group(); if (key === 'generator') holder.userData.gen = true; const m = buildMech(holder, S, key, mats, (i) => (i * .37) % 1 + (key === 'mine' ? .1 : 0)); if (holder.children.length) g.add(holder); solids.push(...mechSolids(S, key, m, mats.length)); if (m.yaw_head) mats.forEach((_, i) => beams.push(m.yaw_head.from + i)); }
+      if (!mir) { const holder = new THREE.Group(); const m = buildMech(holder, S, key, mats, (i) => (i * .37) % 1 + (key === 'mine' ? .1 : 0)); if (key === 'generator') { holder.userData.gen = true; boiler.parts.push(...holder.children); boiler.nodes.push(...Object.values(m).map((q) => q.from)); } if (holder.children.length) g.add(holder); solids.push(...mechSolids(S, key, m, mats.length)); if (m.yaw_head) mats.forEach((_, i) => beams.push(m.yaw_head.from + i)); }
       list.forEach((l, i) => { for (const { n, p } of mk) {
         const w = p.clone(); if (mir) w.x *= -1; w.applyMatrix4(mats[i]);
         if (n.startsWith('smoke')) smoke.push({ p: w, kind: kinds[key] || 'puff', ...(key === 'landship' ? { size: [.6, 3.6], rise: 7 } : {}) });
@@ -239,6 +239,12 @@ export function buildCity(A) {
     });
   }
   g.add(proxies);
+  /** форсаж: шестерни и поршни котла крутятся быстрее остальных (вызывать после общего расчёта механики), а корпус дрожит */
+  const strain = (t, dt, wn) => {
+    const f = U.uForce.value; if (f < .002 && !boiler.on) return; boiler.on = f >= .002; const jet = U.uJet.value, a = boiler.on ? f * .035 : 0;
+    for (const i of boiler.nodes) W.mech(i, 1, t + jet, dt * f * 2.6, wn);
+    for (const m of boiler.parts) { m.matrix.setPosition(a * Math.sin(t * 61), a * .6 * Math.sin(t * 83 + 1), a * Math.sin(t * 71 + 2)); m.matrixWorldNeedsUpdate = true; }
+  };
   // всё светящееся статичное - одной сеткой на материал
   for (const list of Object.values(glow)) {
     let nv = 0, ni = 0; for (const [q] of list) { nv += q.attributes.position.count; ni += q.index.count; } const P = new Float32Array(nv * 3), R = new Float32Array(nv * 3), I = new Uint32Array(ni), v = new THREE.Vector3(), nm3 = new THREE.Matrix3(); let a = 0, b = 0;
@@ -280,7 +286,7 @@ export function buildCity(A) {
     fr.setFromProjectionMatrix(pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); fr.planes.forEach((p, i) => { MEM.planes[i * 4] = p.normal.x; MEM.planes[i * 4 + 1] = p.normal.y; MEM.planes[i * 4 + 2] = p.normal.z; MEM.planes[i * 4 + 3] = p.constant; });
     if (W.cull(batches.length, cam.position.x, cam.position.y, cam.position.z)) batches.forEach(([a, b], i) => { if (!MEM.batch[i * 6 + 5]) return; a.count = MEM.batch[i * 6 + 3]; b.count = MEM.batch[i * 6 + 4]; a.visible = a.count > 0; b.visible = b.count > 0; a.instanceMatrix.needsUpdate = b.instanceMatrix.needsUpdate = true; });
   };
-  return { group: g, by, smoke, lights, sparks, pick, beams, solids, cart, carts, cartM, cull, proxies, railFree, frustum: fr };
+  return { group: g, by, smoke, lights, sparks, pick, beams, solids, cart, carts, cartM, strain, cull, proxies, railFree, frustum: fr };
 }
 
 // ---------- маска земли: R дороги, G контактные тени, B световые пятна ----------

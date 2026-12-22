@@ -58,18 +58,22 @@ export function makeFire(o) {
   g.setAttribute('aA', new THREE.InstancedBufferAttribute(new Float32Array(A), 4)); g.setAttribute('aB', new THREE.InstancedBufferAttribute(new Float32Array(B), 4)); g.instanceCount = A.length / 4;
   const m = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { ...U, uO: { value: o.p.clone() }, uH: { value: o.h }, uS: { value: o.scale }, uR: { value: o.r }, uGain: { value: o.gain ?? .3 }, uBoost: { value: o.boost ? 1 : 0 }, uCalm: { value: o.calm ? 1 : 0 } },
-    vertexShader: `attribute vec4 aA,aB; uniform float uTime,uH,uS,uR,uWindN,uCalm,uForce,uBoost; uniform vec2 uWind; uniform vec3 uO; varying vec2 vU; varying vec4 vK;
-      void main(){ vec2 w = uWind*(1.-uCalm); float fl = step(aB.x,.5); float life = fl>.5 ? .75+aB.y*.6 : 2.6+aB.y*3.2; float age = fract(uTime/life+aA.w), t = age*life; vec3 p = uO + aA.xyz; float hi = 1.+uForce*uBoost*.75;
+    vertexShader: `attribute vec4 aA,aB; uniform float uTime,uH,uS,uR,uWindN,uCalm,uForce,uBoost,uJet; uniform vec2 uWind; uniform vec3 uO; varying vec2 vU; varying vec4 vK;
+      void main(){ vec2 w = uWind*(1.-uCalm); float fl = step(aB.x,.5); float life = fl>.5 ? .75+aB.y*.6 : 2.6+aB.y*3.2; float b = uForce*uBoost, age = fract((uTime+uJet*uBoost)/life+aA.w), t = age*life; vec3 p = uO + aA.xyz;
+        float hi = 1.+b*(.95+.16*sin(uTime*29.)*sin(uTime*7.3)+.09*sin(uTime*47.)), tall = 1.45;   // на форсаже - струя газовой горелки: узкая, острая, рвётся толчками
         float s;
-        if(fl>.5){ float k = 1.-length(aA.xz)/uR*.62; p.xz = uO.xz + aA.xz*(1.-age*.72); p.y += uH*hi*age*k*aB.w; p.xz += w*t*t*.5*(.5+k); p.x += sin(uTime*5.+aA.w*30.+age*5.)*.22*uS*age; p.z += cos(uTime*4.3+aB.z*30.+age*4.)*.22*uS*age; s = uS*(1.15-age*.85)*aB.w*(.7+.3*hi); }
+        if(fl>.5){ float k = 1.-length(aA.xz)/uR*.62; p.xz = uO.xz + aA.xz*(1.-.3*b)*(1.-age*mix(.72,.98,b)); p.y += uH*hi*age*k*aB.w; p.xz += w*t*t*.5*(.5+k)*(1.-.8*b); float sw = .22*uS*age*(1.-.7*b); p.x += sin(uTime*5.+aA.w*30.+age*5.)*sw; p.z += cos(uTime*4.3+aB.z*30.+age*4.)*sw; s = uS*(1.15-age*.85)*aB.w; tall = mix(1.45,.8+2.1*abs(viewMatrix[1].y),b); }
         else { p.y += uH*.5 + (uH*1.1+aB.z*uH*1.6)*hi*age; p.xz += w*t*.55 + vec2(sin(t*2.3+aB.y*20.),cos(t*1.9+aB.z*20.))*(.4+age*2.2)*uS*.55; s = uS*.045*(1.-age*.5)*aB.w; }
-        vec4 mv = modelViewMatrix*vec4(p,1.); mv.xy += position.xy*vec2(1.,fl>.5?1.45:1.)*s; gl_Position = projectionMatrix*mv; vU = position.xy; vK = vec4(age,aA.w,fl,aB.y); }`,
-    fragmentShader: `uniform sampler2D uNoise; uniform float uTime,uFire,uGain; varying vec2 vU; varying vec4 vK;
+        vec4 mv = modelViewMatrix*vec4(p,1.); mv.xy += position.xy*(fl>.5 ? vec2(1.-.42*b,tall) : vec2(1.))*s; gl_Position = projectionMatrix*mv; vU = position.xy; vK = vec4(age,aA.w,fl,aB.y); }`,
+    fragmentShader: `uniform sampler2D uNoise; uniform float uTime,uFire,uGain,uForce,uBoost,uJet; varying vec2 vU; varying vec4 vK;
       void main(){ float d = length(vU); if(d>1.) discard;
         if(vK.z<.5){ float a = pow(1.-d,1.5)*(1.-vK.x)*(.5+.5*sin(uTime*14.+vK.y*60.)); gl_FragColor = vec4(mix(vec3(6.,3.,.9),vec3(4.,.9,.12),vK.x)*a,a); return; }
-        vec2 q = vU*vec2(.24,.17)+vec2(vK.y*9.,-uTime*.42+vK.y*3.); float n = texture2D(uNoise,q).r*.6+texture2D(uNoise,q*2.4).g*.4;
-        float a = smoothstep(.86,.18,d+(n-.5)*1.9+vK.x*.3)*smoothstep(0.,.22,vK.x)*pow(1.-vK.x,.6);
-        vec3 c = mix(vec3(1.7,.62,.10),vec3(1.6,.24,.018),smoothstep(.0,.45,vK.x+(d-.4)*.5)); c = mix(c,vec3(.55,.045,.01),smoothstep(.55,1.,vK.x)); gl_FragColor = vec4(c*a*uGain*uFire,a); }`,
+        vec2 q = vU*vec2(.24,.17)+vec2(vK.y*9.,-uTime*.42-uJet*uBoost*.3+vK.y*3.); float b = uForce*uBoost, n = texture2D(uNoise,q).r*.6+texture2D(uNoise,q*2.4).g*.4;
+        d = mix(d,length(vU*vec2(1.+.9*(vU.y*.5+.5),1.)),b);   // язык сужается к острию
+        float a = smoothstep(.86,.18,d+(n-.5)*mix(1.9,1.1,b)+vK.x*.3)*smoothstep(0.,mix(.22,.08,b),vK.x)*pow(1.-vK.x,.6)*(1.+b*.3*sin(uTime*41.+vK.y*40.));
+        vec3 c = mix(vec3(1.7,.62,.10),vec3(1.6,.24,.018),smoothstep(.0,.45,vK.x+(d-.4)*.5)); c = mix(c,vec3(.55,.045,.01),smoothstep(.55,1.,vK.x));
+        vec3 g = mix(vec3(.14,.52,2.3),vec3(1.7,1.2,.68),smoothstep(.12,.34,vK.x)); g = mix(g,vec3(1.8,.52,.06),smoothstep(.36,.72,vK.x)); g = mix(g,vec3(1.1,.12,.015),smoothstep(.72,1.,vK.x));   // синее основание, белое ядро, рыжий кончик
+        gl_FragColor = vec4(mix(c,g,b)*a*uGain*uFire,a); }`,
   });
   const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 6; return mesh;
 }
