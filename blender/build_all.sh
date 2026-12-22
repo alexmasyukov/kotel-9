@@ -10,7 +10,7 @@ T=../web/public/textures; mkdir -p $T
 # WebP для kotel9_web.blend, KTX2 (Basis) для браузера
 ls textures/*.png | xargs -P 8 -I{} sh -c 'cwebp -quiet -q 92 "$1" -o "${1%.png}.webp"' _ {}
 ls textures/*.png | xargs -P 4 -I{} sh -c 'f=$(basename "$1" .png); case $f in
-  *_normal) o="-normal_map -q 255";; *_orm) o="-q 160 -linear -mip_linear";; *) o="-q 210";; esac
+  *_normal) o="-normal_map -q 255";; *_orm) o="-q 100 -linear -mip_linear";; *) o="-q 210 -resample_factor 0.5";; esac
   basisu -ktx2 -mipmap $o -file "$1" -output_file "$2/$f.ktx2" >/dev/null || echo "error basisu $f"' _ {} $T
 $B -b --factory-startup --python finalize.py 2>&1 | grep -iE 'error|trace|line [0-9]'
 node ../web/tools/pack.mjs
