@@ -24,6 +24,7 @@ import { Atlas, entry, layoutStage } from './atlas.js';
 import { Sound } from './audio.js';
 
 const SHADOW_STEP = 1 / 32, PLAN_STEP = 1 / 8;   // тени 30 раз в секунду: на глаз то же, а сцена рисуется вдвое реже; план города обновляем ещё реже
+const START = { tilt: 37, turn: 27.3, dist: 146.6 };   // откуда смотрим при запуске: наклон и поворот в градусах, расстояние до точки взгляда
 const Q = new URLSearchParams(location.search), canvas = $('#view');
 
 function makeRenderer() {
@@ -41,8 +42,9 @@ function bakeFire(renderer, scene, camera, env, city, moving) {
 
 async function boot() {
   const renderer = makeRenderer(), post = new Post(renderer, 4), pace = new Pace(Q), sound = new Sound(), scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(40, 1, .5, 900); camera.position.set(31, 36, 60);
-  const controls = new OrbitControls(camera, canvas); Object.assign(controls, { enableDamping: true, dampingFactor: .06, minDistance: 7, maxDistance: 125, autoRotate: true, autoRotateSpeed: .28, zoomSpeed: .8 }); controls.target.set(0, 7.5, 0);
+  const camera = new THREE.PerspectiveCamera(40, 1, .5, 900);
+  const controls = new OrbitControls(camera, canvas); Object.assign(controls, { enableDamping: true, dampingFactor: .06, minDistance: 7, maxDistance: 175, autoRotate: true, autoRotateSpeed: .28, zoomSpeed: .8 }); controls.target.set(0, 7.5, 0);
+  camera.position.setFromSphericalCoords(START.dist, THREE.MathUtils.degToRad(90 - START.tilt), THREE.MathUtils.degToRad(START.turn)).add(controls.target);
 
   // ---------- мир ----------
   const A = await loadAssets(renderer, (p) => { $('.load i').style.width = `${p * 100}%`; });

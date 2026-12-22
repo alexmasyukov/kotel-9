@@ -2,7 +2,7 @@
 import { U } from './env.js';
 
 const KEY = 'k9-sound', LOOP = 5, SEAM = 4000;   // длина шумовой петли в секундах и склейка её краёв в отсчётах
-const FIRE = 130, THUD = 120;   // с какого расстояния слышно топку и копёр
+const FIRE = 190, THUD = 120;   // с какого расстояния слышно топку и копёр
 const clamp = (x) => Math.min(1, Math.max(0, x));
 
 export class Sound {
