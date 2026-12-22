@@ -1,4 +1,4 @@
-:root{--slate:#1b2932;--slate2:#263843;--frost:#e3ecef;--mute:#a9bcc5;--brass:#c79c55;--brassD:#7d5f30;--ember:#f07d2e;--enamel:#dfe6e3;--ink:#1b2830;--disp:'Oranienbaum',Georgia,serif;--txt:'Cuprum','PT Sans Narrow',Arial,sans-serif}
+:root{--slate:#1b2932;--slate2:#263843;--frost:#e3ecef;--mute:#a9bcc5;--brass:#c79c55;--brassD:#7d5f30;--ember:#f07d2e;--blood:#741b19;--alarm:#d63b2c;--dial:223px;--tilt:95px;--enamel:#dfe6e3;--ink:#1b2830;--disp:'Oranienbaum',Georgia,serif;--txt:'Cuprum','PT Sans Narrow',Arial,sans-serif}
 *{box-sizing:border-box;margin:0}
 html,body{height:100%;overflow:hidden;background:#22323d;color:var(--frost);font:400 17px/1.4 var(--txt)}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
@@ -25,18 +25,19 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .tools button[aria-pressed=true],.acts button[aria-pressed=true]{color:var(--ink);background:var(--brass);box-shadow:none}
 
 /* машинный телеграф */
-.dial{position:fixed;left:50%;bottom:0;width:min(372px,94vw);transform:translateX(-50%);z-index:4;filter:drop-shadow(0 -4px 18px #0b141a99)}
+.dial{position:fixed;left:50%;bottom:0;width:var(--dial);transform:translateX(-50%);z-index:4;filter:drop-shadow(0 -4px 18px #0b141a99)}
 .dial svg{display:block;width:100%;overflow:visible}
 .dial .seg{cursor:pointer;outline:none}
 .dial .seg path.f{fill:var(--enamel);transition:fill .35s}
-.dial .seg text{fill:var(--ink);font:400 19px var(--txt);text-anchor:middle;pointer-events:none;transition:fill .3s}
-.dial .in text{font-size:17px}
+.dial .seg text{fill:var(--ink);font:400 25px var(--txt);text-anchor:middle;pointer-events:none;transition:fill .3s}
+.dial .in text{font-size:24px}
+.dial .ico{fill:var(--ink)}.dial .ray{stroke:var(--ink)}
 .dial .seg:hover path.f{fill:#f4f6f2}
-.dial .seg[aria-checked=true] path.f{fill:var(--ember)}
-.dial .seg[aria-checked=true] text{fill:#1f0f05}
+.dial .seg[aria-checked=true] path.f{fill:var(--blood)}
+.dial .seg[aria-checked=true] :is(text,.ico){fill:#f3e6df}.dial .seg[aria-checked=true] .ray{stroke:#f3e6df}
 .dial .seg:focus-visible path.f{stroke:#fff;stroke-width:3}
 .dial .lev{transition:transform .75s cubic-bezier(.3,1.5,.45,1);pointer-events:none}
-.night .dial .seg path.f{fill:#a5b3b5}.night .dial .seg:hover path.f{fill:#c3cdcc}.night .dial .seg[aria-checked=true] path.f{fill:var(--ember)}
+.night .dial .seg path.f{fill:#a5b3b5}.night .dial .seg:hover path.f{fill:#c3cdcc}.night .dial .seg[aria-checked=true] path.f{fill:var(--blood)}
 body[data-tab=map] .dial{display:none}
 
 .corner{position:fixed;left:26px;bottom:20px;z-index:5;display:flex;flex-direction:column;align-items:flex-start;gap:16px;pointer-events:none}
@@ -46,18 +47,19 @@ body[data-tab=map] .dial{display:none}
 .keys::before{content:'';position:absolute;inset:-46px -60px -60px -70px;z-index:-1;background:radial-gradient(closest-side,#14202ac4,#14202a8c 55%,#14202a00)}
 .caps{display:grid;grid-template-columns:repeat(4,21px);gap:3px}
 .keys kbd{font:inherit;line-height:20px;height:21px;text-align:center;color:var(--frost);text-shadow:none;border-radius:3px;background:#1b2932b3;box-shadow:inset 0 0 0 1px #ffffff52}
-.keys kbd.on{background:var(--brass);color:var(--ink);box-shadow:none}
+.keys kbd.on{background:var(--blood);box-shadow:none}
 .keys p{max-width:215px}
 body[data-tab=map] .corner,body[data-tab=map] .tilt{display:none}
 /* угломер: наклон камеры, рычаг ходит по четверти круга в углу экрана */
-.tilt{position:fixed;right:0;bottom:0;width:158px;z-index:4;filter:drop-shadow(0 -4px 18px #0b141a99)}
+.tilt{position:fixed;right:0;bottom:0;width:var(--tilt);z-index:4;filter:drop-shadow(0 -4px 18px #0b141a99)}
 .tilt svg{display:block;width:100%;overflow:visible;touch-action:none;cursor:pointer;outline:none}
 .tilt svg:focus-visible .knob{stroke:#fff;stroke-width:3.5}
-.tilt .ring{fill:var(--enamel)}.tilt .fill{fill:var(--ember)}
-.tilt .num{font:400 14px var(--txt);fill:var(--ink);text-anchor:middle;dominant-baseline:central}
-.tilt .deg{font:400 34px var(--txt);fill:var(--frost);text-anchor:middle;font-variant-numeric:tabular-nums}
-.tilt .cap{font:400 15px var(--txt);fill:var(--mute);text-anchor:middle}
-.tilt .stop .knob{fill:var(--ember)}
+.tilt .ring{fill:var(--enamel)}.tilt .fill{fill:var(--blood)}
+.tilt .num{font:400 23px var(--txt);fill:var(--ink);text-anchor:middle;dominant-baseline:central}
+.tilt .num.in{fill:#f3e6df}
+.tilt .deg{font:400 37px var(--txt);fill:var(--frost);text-anchor:middle;font-variant-numeric:tabular-nums}
+.tilt .cap{font:400 22px var(--txt);fill:var(--mute);text-anchor:middle}
+.tilt .stop .knob{fill:var(--alarm)}
 .night .tilt .ring{fill:#a5b3b5}
 .plate{width:300px;padding:18px 20px;background:#1b2932ea;border-top:3px solid var(--brass)}
 .plate h2,.info h2{font:400 27px/1.12 var(--disp)}
@@ -100,11 +102,12 @@ body[data-tab=map] .corner,body[data-tab=map] .tilt{display:none}
   .tabs{grid-column:1/-1;grid-row:2;gap:22px}.tabs button{font-size:18px}
   .fps{margin:0}.fps span{display:none}
   .tools{gap:5px;padding-top:2px}.tools button{padding:5px 8px 6px;font-size:15px}
-  .corner{left:14px;right:14px;bottom:calc(min(372px,94vw)*.53)}.corner .plate{width:100%}.keys p{max-width:min(250px,calc(100vw - 260px))}
+  .corner{left:14px;right:14px;bottom:calc(var(--dial)*.53)}.corner .plate{width:100%}.keys p{max-width:min(250px,calc(100vw - 260px))}
   .atlas{width:100%;top:auto;height:37vh;padding:10px 14px 0;flex-direction:row;background:#17242df2}
   .chart{padding:0;width:42%;flex:none}#plan{max-height:33vh}#hint{display:none}.list{padding:0 0 20px;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:10px}.list button{font-size:15px;letter-spacing:-.01em}
   .info{left:12px;right:12px;bottom:calc(37vh + 8px);padding:9px 14px 11px;display:block}.info h2{font-size:22px}.info .d{display:none}.info dl{margin:4px 0 8px;gap:0 16px;justify-content:start}.info dt{font-size:14px;line-height:1.2}.info .acts{justify-content:flex-start}.info dd{font-size:17px;line-height:1.25}
 }
 @media (prefers-reduced-motion:reduce){.dial .lev,.load{transition:none}}
-@media (hover:none) and (pointer:coarse){.keys{display:none}}
-@media (max-width:700px){.tilt{width:124px;bottom:calc(min(372px,94vw)*.55)}}
+/* пальцу нужны деления покрупнее, чем мыши */
+@media (hover:none) and (pointer:coarse){:root{--dial:min(290px,76vw);--tilt:116px}.keys{display:none}}
+@media (max-width:700px){.tilt{bottom:calc(var(--dial)*.55)}}

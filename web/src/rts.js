@@ -31,6 +31,9 @@ export class Rts {
   release() { for (const c of this.held) this.on.key(KEYS[c], false); this.held.clear(); this.fast = false; this.ptr.clear(); }
   /** точка земли под курсором относительно камеры: за неё и тащим карту */
   ground(x, y) { const c = this.camera, d = this.a.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2, .5).unproject(c).sub(c.position).normalize(), dy = Math.max(.22, -d.y), T = this.controls.target; return d.multiplyScalar(Math.max(4, c.position.y - (T.y > 13 ? T.y - 8 : 0)) / dy); }
+  get dist() { return this.camera.position.distanceTo(this.controls.target); }
+  /** 0 - камера отведена до упора, 1 - вплотную */
+  get zoom() { const { minDistance: a, maxDistance: b } = this.controls; return Math.min(1, Math.max(0, (b - this.dist) / (b - a))); }
   /** угол наклона камеры в градусах */
   get tilt() { const T = this.controls.target, P = this.camera.position; return Math.atan2(P.y - T.y, Math.hypot(P.x - T.x, P.z - T.z)) / D; }
   /** плавно наклонить до deg; grip - человек держит рычаг шкалы */

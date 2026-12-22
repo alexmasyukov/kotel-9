@@ -70,7 +70,7 @@ async function boot() {
   const HOT = { Digit1: ['weather', 'clear'], Digit2: ['weather', 'snow'], Digit3: ['weather', 'storm'], Digit4: ['wind', 0], Digit5: ['wind', 1], Digit6: ['wind', 2] };
   const weather = (code) => { if (code === 'KeyN') { state.night = 1 - state.night; if (cycle) press('#b-cycle', cycle = false); } else if (HOT[code]) state[HOT[code][0]] = HOT[code][1]; else return; sync(); };
   const press = (s, on) => $(s).setAttribute('aria-pressed', on);
-  $('#b-orbit').onclick = () => press('#b-orbit', controls.autoRotate = !controls.autoRotate); $('#b-cycle').onclick = () => { press('#b-cycle', cycle = !cycle); cyT = 1e3; }; $('#fps').onclick = (e) => { const b = e.target.closest('button'); if (b) { pace.set(+b.dataset.fps); fpsUi(); } }; $('#b-sound').onclick = () => { sound.toggle(!sound.on); press('#b-sound', sound.on); };
+  $('#b-orbit').onclick = () => press('#b-orbit', controls.autoRotate = !controls.autoRotate); $('#b-cycle').onclick = () => { press('#b-cycle', cycle = !cycle); cyT = 1e3; }; $('#fps').onclick = (e) => { const b = e.target.closest('button'); if (b) { pace.set(+b.dataset.fps); fpsUi(); } }; $('#b-sound').onclick = () => { sound.toggle(!sound.live); press('#b-sound', sound.on); }; press('#b-sound', sound.on); sound.arm($('#b-sound'));
   const fpsUi = () => $('#fps').querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', +b.dataset.fps === pace.fps)); fpsUi();
   let cyT = 0; if (Q.has('still') || matchMedia('(prefers-reduced-motion:reduce)').matches) { controls.autoRotate = false; press('#b-orbit', false); }
   addEventListener('keydown', (e) => { if (e.metaKey || e.ctrlKey || e.altKey) return; if (!e.repeat) weather(e.code.replace('Numpad', 'Digit')); });
@@ -153,12 +153,12 @@ async function boot() {
         if (fly) { focus.t = Math.min(1, focus.t + dt / 1.9); const e = focus.t < .5 ? 4 * focus.t ** 3 : 1 - (-2 * focus.t + 2) ** 3 / 2; if (p) { focus.b.add(v); focus.tb.add(v); } camera.position.lerpVectors(focus.a, focus.b, e); camera.position.y += Math.sin(Math.PI * e) * focus.h; controls.target.lerpVectors(focus.ta, focus.tb, e); }
         else if (p) carry = v; else focus = null;
       }
-      rig.update(dt, carry, fly); rig.cut(); tilt.show(rig.tilt, rig.stop.includes('phi'));
+      rig.update(dt, carry, fly); rig.cut(); env.thin(rig.dist); tilt.show(rig.tilt, rig.stop.includes('phi'));
       camera.updateMatrixWorld(); city.cull(camera); people.draw(camera); robots.draw(camera, city.frustum);
       shadowT += dt; if (shadowT > 1 / 32) { shadowT = 0; env.sun.shadow.needsUpdate = true; }   // тени 30 раз в секунду: на глаз то же, а сцена рисуется вдвое реже
-      snow.tick(camera.position, controls.target, env.cur); drift.tick(); post.grade.uFx.value = 1; post.render(scene, camera); sound.tick(camera.position.length());
+      snow.tick(camera.position, controls.target, env.cur); drift.tick(); post.grade.uFx.value = 1; post.render(scene, camera); sound.tick(rig.zoom, camera.position.length());
     } else {
-      planT += dt; if (planT > .125) { sim(planT); plan.live(people, robots, ship, walker, city.carts); planT = 0; } stage.enter(); stage.update(dt); post.grade.uFrost.value = 0; post.grade.uFx.value = .5; post.strength = .3; post.render(stage.scene, stage.cam); stage.leave(); sound.tick(60);
+      planT += dt; if (planT > .125) { sim(planT); plan.live(people, robots, ship, walker, city.carts); planT = 0; } stage.enter(); stage.update(dt); post.grade.uFrost.value = 0; post.grade.uFx.value = .5; post.strength = .3; post.render(stage.scene, stage.cam); stage.leave(); sound.tick(.4, 60);
     }
     pace.done();
   };

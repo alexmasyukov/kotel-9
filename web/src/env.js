@@ -168,6 +168,7 @@ const DAY = { top: C('#4f7fae'), hor: C('#c3d3df'), sunC: C('#ffdcb0'), hemiS: C
 const NIGHT = { top: C('#050b1a'), hor: C('#16243b'), sunC: C('#7fa3d8'), hemiS: C('#37527d'), hemiG: C('#101827'), hemi: .52, dir: .62, fog: C('#121e33'), env: .13 };
 const GREY_D = C('#a7b4c0'), GREY_N = C('#141d2c');
 
+const CLEAR = 42;   // ближе этого туман в полную силу, дальше его не прибавляется
 const TMP = Array.from({ length: 16 }, () => new THREE.Color()), DIR = new THREE.Vector3(); let ti = 0;
 
 export class Environment {
@@ -212,6 +213,8 @@ export class Environment {
     U.uFire.value = .9 + .1 * Math.sin(t * 9.1) * Math.sin(t * 5.3) + .08 * Math.sin(t * 17.3 + Math.sin(t * 3)) ;
     this.apply();
   }
+  /** dist - до точки взгляда: чем дальше отведена камера, тем реже туман, иначе город тонет в молоке */
+  thin(dist) { this.scene.fog.density = this.cur.fog * Math.min(1, CLEAR / dist); }
   apply() {
     const c = this.cur, n = c.night, mix = (a, b) => TMP[ti++ % 16].lerpColors(a, b, n), S = this.sky.material.uniforms;
     const grey = mix(GREY_D, GREY_N);
