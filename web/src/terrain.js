@@ -104,7 +104,7 @@ export function buildTerrain(mask) {
       diffuseColor.rgb = c*(.86+.2*n1); normal = normalize(normal + (viewMatrix*vec4((n2-.5)*.7,0.,(n3-.5)*.5,0.)).xyz*.5);`,
   });
   const plat = new THREE.Mesh(pg, pm); plat.receiveShadow = true; g.add(plat);
-  return { group: g, wallPoint, topH };
+  return { group: g, wallPoint, topH, wallGeo: wg };
 }
 
 // сглаживаем нормали граней наполовину, чтобы лёд читался пластами, а не осколками

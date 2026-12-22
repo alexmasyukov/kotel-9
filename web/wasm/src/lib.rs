@@ -51,6 +51,13 @@ static mut OUT_N: [[f32; 16]; STAT] = [[0.0; 16]; STAT];
 static mut OUT_F: [[f32; 16]; STAT] = [[0.0; 16]; STAT];
 static mut BA: [[f32; 6]; BATCH] = [[0.0; 6]; BATCH]; // начало, число, дистанция LOD, -> рядом, далеко, изменилось
 static mut PLANES: [[f32; 4]; 6] = [[0.0; 4]; 6];
+// столкновения камеры: треугольники моделей пучками по 32, у каждого пучка своя сфера
+const CL: usize = 5120; const CT: usize = 32; const COLS: usize = 224;
+static mut C_T: [[[f32; 9]; CT]; CL] = [[[0.0; 9]; CT]; CL];
+static mut C_S: [[f32; 4]; CL] = [[0.0; 4]; CL];
+static mut C_B: [[f32; 12]; COLS] = [[0.0; 12]; COLS]; // источник матриц, первая, число, первый пучок, пучков, сфера xyzr, правило
+static mut C_M: [[f32; 16]; 8] = [[0.0; 16]; 8]; // свободные тела: 0 мир, 1 дирижабль, 2..5 вагонетки
+static mut C_O: [f32; 4] = [0.0; 4]; // ближайшая точка
 
 #[no_mangle]
 pub extern "C" fn ptr(i: u32) -> usize {
@@ -61,6 +68,7 @@ pub extern "C" fn ptr(i: u32) -> usize {
             10 => BONE.as_ptr() as usize, 11 => R_MARK.as_ptr() as usize, 12 => R_OUT.as_ptr() as usize, 13 => ME.as_ptr() as usize, 14 => ME_M.as_ptr() as usize,
             15 => MAM.as_ptr() as usize, 16 => ST_M.as_ptr() as usize, 17 => ST_S.as_ptr() as usize, 18 => OUT_N.as_ptr() as usize, 19 => OUT_F.as_ptr() as usize,
             20 => BA.as_ptr() as usize, 21 => PLANES.as_ptr() as usize, 22 => SL.as_ptr() as usize, 23 => F_M.as_ptr() as usize, 24 => F_A.as_ptr() as usize, 25 => F_B.as_ptr() as usize,
+            26 => C_T.as_ptr() as usize, 27 => C_S.as_ptr() as usize, 28 => C_B.as_ptr() as usize, 29 => C_M.as_ptr() as usize, 30 => C_O.as_ptr() as usize,
             _ => 0,
         }
     }
@@ -305,4 +313,42 @@ pub unsafe extern "C" fn cull(nb: usize, cx: f32, cy: f32, cz: f32) -> usize {
         if diff { let (mut a, mut f) = (s, s); for i in s..s + n { match ST_L[i] { 1 => { OUT_N[a] = ST_M[i]; a += 1; } 2 => { OUT_F[f] = ST_M[i]; f += 1; } _ => {} } } b[3] = (a - s) as f32; b[4] = (f - s) as f32; b[5] = 1.0; changed += 1; }
     }
     changed
+}
+
+// ---------- столкновения камеры ----------
+/// ближайшая к p точка треугольника
+#[inline] fn closest(p: V3, t: &[f32; 9]) -> V3 {
+    let (a, b, c) = ([t[0], t[1], t[2]], [t[3], t[4], t[5]], [t[6], t[7], t[8]]); let (ab, ac, ap) = (sub(b, a), sub(c, a), sub(p, a));
+    let (d1, d2) = (dot(ab, ap), dot(ac, ap)); if d1 <= 0.0 && d2 <= 0.0 { return a; }
+    let bp = sub(p, b); let (d3, d4) = (dot(ab, bp), dot(ac, bp)); if d3 >= 0.0 && d4 <= d3 { return b; }
+    let vc = d1 * d4 - d3 * d2; if vc <= 0.0 && d1 >= 0.0 && d3 <= 0.0 { return add(a, mul(ab, d1 / (d1 - d3).max(1e-12))); }
+    let cp = sub(p, c); let (d5, d6) = (dot(ab, cp), dot(ac, cp)); if d6 >= 0.0 && d5 <= d6 { return c; }
+    let vb = d5 * d2 - d1 * d6; if vb <= 0.0 && d2 >= 0.0 && d6 <= 0.0 { return add(a, mul(ac, d2 / (d2 - d6).max(1e-12))); }
+    let va = d3 * d6 - d5 * d4; let (e, f) = (d4 - d3, d5 - d6); if va <= 0.0 && e >= 0.0 && f >= 0.0 { return add(b, mul(sub(c, b), e / (e + f).max(1e-12))); }
+    let k = 1.0 / (va + vb + vc).max(1e-12); add(a, add(mul(ab, vb * k), mul(ac, vc * k)))
+}
+/// насколько шар (x, y, z, r) вошёл в тела b0..b1; 0 - свободно. (cx, cz, ck) - какой край ледника сейчас опущен
+#[no_mangle]
+pub unsafe extern "C" fn touch(b0: usize, b1: usize, x: f32, y: f32, z: f32, r: f32, cx: f32, cz: f32, ck: f32) -> f32 {
+    let mut bd = r;
+    for b in C_B[b0..b1].iter() {
+        let (src, from, n, c0, cn, rule) = (b[0] as u32, b[1] as usize, b[2] as usize, b[3] as usize, b[4] as usize, b[9] as u32);
+        for i in from..from + n {
+            let m = match src { 0 => &ST_M[i], 1 => &ME_M[i], 2 => &C_M[i], _ => &MAM[0][i] };
+            let w = [m[0] * b[5] + m[4] * b[6] + m[8] * b[7] + m[12] - x, m[1] * b[5] + m[5] * b[6] + m[9] * b[7] + m[13] - y, m[2] * b[5] + m[6] * b[6] + m[10] * b[7] + m[14] - z];
+            let s2 = m[0] * m[0] + m[1] * m[1] + m[2] * m[2]; let s = s2.sqrt(); let far = bd + b[8] * s; if dot(w, w) > far * far { continue; }
+            // то, что ушло под снег вместе с краем ледника, не мешает
+            let (side, d) = (m[12] * cx + m[14] * cz, m[12] * m[12] + m[14] * m[14]);
+            if rule == 1 { if ck * sm(2.0, 24.0, side) * sm(49.0, 55.0, d.sqrt()) > 0.35 { continue; } } else if rule == 0 && ck > 0.1 && side > 6.0 && d > 66.0 * 66.0 { continue; }
+            let q = [x - m[12], y - m[13], z - m[14]]; let k = 1.0 / s2;
+            let p = [(m[0] * q[0] + m[1] * q[1] + m[2] * q[2]) * k, (m[4] * q[0] + m[5] * q[1] + m[6] * q[2]) * k, (m[8] * q[0] + m[9] * q[1] + m[10] * q[2]) * k];
+            let mut lb = bd / s; let mut hit = false; let mut hp = [0.0; 3];
+            for c in c0..c0 + cn {
+                let g = &C_S[c]; let v = [g[0] - p[0], g[1] - p[1], g[2] - p[2]]; let f = lb + g[3]; if dot(v, v) > f * f { continue; }
+                for t in C_T[c].iter() { let h = closest(p, t); let v = sub(p, h); let e = dot(v, v); if e < lb * lb { lb = e.sqrt(); hp = h; hit = true; } }
+            }
+            if hit { bd = lb * s; C_O = [m[0] * hp[0] + m[4] * hp[1] + m[8] * hp[2] + m[12], m[1] * hp[0] + m[5] * hp[1] + m[9] * hp[2] + m[13], m[2] * hp[0] + m[6] * hp[1] + m[10] * hp[2] + m[14], bd]; }
+        }
+    }
+    r - bd
 }

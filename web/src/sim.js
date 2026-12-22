@@ -12,6 +12,7 @@ export const M = {
   agents: f(2, 160 * N.AF), paths: f(3, 160 * N.PATH * 2), events: new Uint32Array(mem, W.ptr(4), 160), pM: f(5, N.PEOPLE * 16), pA: f(6, N.PEOPLE * 4), pB: f(7, N.PEOPLE * 4), sledM: f(8, 256), sled: f(22, 80),
   rest: f(9, N.BONES * 4), bones: f(10, N.ROBOTS * N.BONES * 12), rMark: f(11, 24), rOut: f(12, N.ROBOTS * 20), mech: f(13, N.MECH * N.MF), mechM: f(14, N.MECH * 16), mam: f(15, 2 * 13 * 16),
   statM: f(16, N.STAT * 16), statS: f(17, N.STAT * 4), near: f(18, N.STAT * 16), far: f(19, N.STAT * 16), batch: f(20, N.BATCH * 6), planes: f(21, 24), fM: f(23, N.PEOPLE * 16), fA: f(24, N.PEOPLE * 4), fB: f(25, N.PEOPLE * 4),
+  colT: f(26, 5120 * 32 * 9), colS: f(27, 5120 * 4), colB: f(28, 224 * 12), colM: f(29, 8 * 16), colO: f(30, 4),
 };
 new Uint8Array(mem, W.ptr(0), 512).set(PERM);
 PADS.forEach((p, i) => f(1, 32).set([p[0], p[1], p[2], 0], i * 4));

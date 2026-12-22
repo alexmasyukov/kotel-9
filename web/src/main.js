@@ -4,12 +4,14 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { U, Environment, WEATHER, isSunk } from './env.js';
 import { buildTerrain, surfaceY } from './terrain.js';
-import { CATALOG, loadAssets, buildCity, buildMask, tickMaterials, prims, marks, polar, buildMech, setMechBase, staticPart, touchMech, lightShadow } from './city.js';
+import { CATALOG, loadAssets, buildCity, buildMask, tickMaterials, prims, marks, polar, buildMech, mechSolids, setMechBase, staticPart, touchMech, lightShadow } from './city.js';
 import { buildGraph, People, Robots, Mammoth } from './agents.js';
 import { W, M as MEM, mechCount } from './sim.js';
 import { Post } from './post.js';
 import { Pace } from './pace.js';
-import { Rts } from './rts.js';
+import { Rts, TILT } from './rts.js';
+import { Solid } from './solid.js';
+import { makeTilt } from './tilt.js';
 import { makeSmoke, makeFire, makeSparks, makeSnow, makeDrift, makeHalos, makeBeam } from './fx.js';
 import { Stage, buildPlan } from './catalog.js';
 import { makeDial } from './dial.js';
@@ -20,7 +22,7 @@ const canvas = $('#view');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0; renderer.info.autoReset = false;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(40, 1, .5, 900); camera.position.set(31, 36, 60);
-const controls = new OrbitControls(camera, canvas); Object.assign(controls, { enableDamping: true, dampingFactor: .06, minDistance: 7, maxDistance: 125, maxPolarAngle: 1.5, autoRotate: true, autoRotateSpeed: .28, zoomSpeed: .8 }); controls.target.set(0, 7.5, 0);
+const controls = new OrbitControls(camera, canvas); Object.assign(controls, { enableDamping: true, dampingFactor: .06, minDistance: 7, maxDistance: 125, autoRotate: true, autoRotateSpeed: .28, zoomSpeed: .8 }); controls.target.set(0, 7.5, 0);
 
 const post = new Post(renderer, 4), pace = new Pace(Q);
 
@@ -36,6 +38,7 @@ async function boot() {
   // дирижабль
   const ship = new THREE.Group(), shipMech = new THREE.Group(), shipI = buildMech(shipMech, A.airship, 'airship', [new THREE.Matrix4()]); for (const m of prims(staticPart(A.airship, 'airship'))) { const q = lightShadow(new THREE.Mesh(m.geometry, m.material)); q.castShadow = m.castShadow; q.receiveShadow = m.receiveShadow; ship.add(q); }
   const beam = makeBeam(52, .35, 7.5); beam.position.set(0, .1, 3.2); beam.rotation.x = 1.12; ship.add(beam); scene.add(ship, shipMech);
+  const shipSolids = [{ src: 2, from: 1, n: 1, geos: prims(staticPart(A.airship, 'airship')).map((m) => m.geometry), rule: 2 }, ...mechSolids(A.airship, 'airship', shipI, 1)];
   const shipSmoke = marks(A.airship, 'airship', /^smoke/)[0].p;
   // лучи маяков и прожектор по земле
   const beamL = new THREE.Matrix4().makeRotationX(.2).setPosition(0, 1.4, .5), headM = new THREE.Matrix4(), beams = city.beams.map((i) => { const b = makeBeam(58, .7, 6.5); b.matrixAutoUpdate = false; scene.add(b); return { i, b }; });
@@ -93,16 +96,19 @@ async function boot() {
     const live = LIVE[k]; let get = live?.[0]; if (k === 'worker') { const w = people.list.find((q) => q.get('vis') && q.busy) || people.list[0]; get = () => w.p; }
     const p = get ? get().clone() : k === 'generator' ? new THREE.Vector3(0, 11, 0) : (k === 'grate' ? city.by.grate.find((o) => Math.hypot(o.p.x, o.p.z) > 20) : city.by[k][0]).p, t = p.clone(); t.y += UP[k] ?? (live ? 2 : 1.6);
     const dir = k === 'generator' ? new THREE.Vector3(.5, .45, .85) : k === 'walker' ? t.clone().setY(0).normalize().multiplyScalar(-.72).applyAxisAngle(new THREE.Vector3(0, 1, 0), -.75).setY(.3) : live ? new THREE.Vector3(.6, .5, .8) : t.clone().setY(0).multiplyScalar(-1).normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), .5).setY(.5);
-    focus = { t: 0, a: camera.position.clone(), b: t.clone().addScaledVector(dir.normalize(), live?.[1] ?? FAR[k] ?? 25), ta: controls.target.clone(), tb: t, get, last: p.clone() }; controls.autoRotate = false; press('#b-orbit', false);
+    const a = camera.position.clone(), ta = controls.target.clone(), b = solid.perch(t.clone().addScaledVector(dir.normalize(), live?.[1] ?? FAR[k] ?? 25), t); focus = { t: 0, a, b, ta, tb: t, h: solid.arch(a, b, ta, t), get, last: p.clone() }; controls.autoRotate = false; press('#b-orbit', false);
   }
   // выбор объекта кликом в городе
   let dn = null; canvas.addEventListener('pointerdown', (e) => { dn = e.button ? null : [e.clientX, e.clientY]; });
+  // камера упирается во всё твёрдое
+  const solid = new Solid([...city.solids, ...walker.solids, ...shipSolids], ter.wallGeo, robots.list);
   // камера в руках игрока: движение отпускает слежение, поворот оставляет его
-  const rig = new Rts(camera, controls, canvas, {
+  const rig = new Rts(camera, controls, canvas, solid, {
     active: () => tab === 'city',
     use(how) { if (focus && (how === 'move' || focus.t < 1)) focus = null; if (controls.autoRotate) press('#b-orbit', controls.autoRotate = false); },
     key(code, on) { $(`#keys [data-k=${code}]`)?.classList.toggle('on', on); },
   });
+  const tilt = makeTilt($('#tilt'), TILT, (deg, grip) => rig.tiltTo(deg, grip), () => { rig.grip = false; });
   const ray = new THREE.Raycaster(), m2 = new THREE.Vector2();
   canvas.addEventListener('pointerup', (e) => {
     if (tab !== 'city' || !dn || Math.hypot(e.clientX - dn[0], e.clientY - dn[1]) > 5) return; m2.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); ray.setFromCamera(m2, camera);
@@ -140,9 +146,14 @@ async function boot() {
   const frame = (now) => {
     const dt = pace.tick(now); if (!dt) return; if (pace.dirty) resize(); renderer.info.reset();
     if (tab === 'city') {
-      sim(dt); 
-      if (focus) { const p = focus.get?.(); if (p) { v.subVectors(p, focus.last); focus.last.copy(p); } if (focus.t < 1) { focus.t = Math.min(1, focus.t + dt / 1.9); const e = focus.t < .5 ? 4 * focus.t ** 3 : 1 - (-2 * focus.t + 2) ** 3 / 2; if (p) { focus.b.add(v); focus.tb.add(v); } camera.position.lerpVectors(focus.a, focus.b, e); controls.target.lerpVectors(focus.ta, focus.tb, e); } else if (p) { camera.position.add(v); controls.target.add(v); } else focus = null; }
-      rig.update(dt); controls.update(dt); rig.cut(); if (controls.target.y > 13) camera.position.y = Math.max(camera.position.y, surfaceY(camera.position.x, camera.position.z) + 1.6);
+      sim(dt);
+      MEM.colM.set(ship.matrixWorld.elements, 16); MEM.colM.set(city.cartM, 32); let carry = null; const fly = !!focus && focus.t < 1;
+      if (focus) {
+        const p = focus.get?.(); if (p) { v.subVectors(p, focus.last); focus.last.copy(p); }
+        if (fly) { focus.t = Math.min(1, focus.t + dt / 1.9); const e = focus.t < .5 ? 4 * focus.t ** 3 : 1 - (-2 * focus.t + 2) ** 3 / 2; if (p) { focus.b.add(v); focus.tb.add(v); } camera.position.lerpVectors(focus.a, focus.b, e); camera.position.y += Math.sin(Math.PI * e) * focus.h; controls.target.lerpVectors(focus.ta, focus.tb, e); }
+        else if (p) carry = v; else focus = null;
+      }
+      rig.update(dt, carry, fly); rig.cut(); tilt.show(rig.tilt, rig.stop.includes('phi'));
       camera.updateMatrixWorld(); city.cull(camera); people.draw(camera); robots.draw(camera, city.frustum);
       shadowT += dt; if (shadowT > 1 / 32) { shadowT = 0; env.sun.shadow.needsUpdate = true; }   // тени 30 раз в секунду: на глаз то же, а сцена рисуется вдвое реже
       snow.tick(camera.position, controls.target, env.cur); drift.tick(); post.grade.uFx.value = 1; post.render(scene, camera); sound.tick(camera.position.length());
@@ -154,6 +165,6 @@ async function boot() {
   sim(.016); camera.updateMatrixWorld(); city.cull(camera); env.sun.shadow.needsUpdate = true; bakeFire(); renderer.setAnimationLoop(frame);
   if (Q.get('tab') === 'map') { setTab('map'); if (Q.get('obj')) inspect(Q.get('obj')); }
   $('.load').classList.add('off');
-  window.__k9 = { scene, camera, controls, env, city, people, robots, walker, renderer, stage, inspect, setTab, flyTo, state, sync, sim, frame, rig, pace, post, U, ship, W, MEM };
+  window.__k9 = { scene, camera, controls, env, city, people, robots, walker, renderer, stage, inspect, setTab, flyTo, state, sync, sim, frame, rig, solid, pace, post, U, ship, W, MEM };
 }
 boot().catch((e) => { console.error(e); $('.load p').textContent = 'Сцена не запустилась: ' + e.message + '. Обновите страницу или откройте её в браузере с поддержкой WebGL 2.'; });

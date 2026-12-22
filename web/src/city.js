@@ -163,13 +163,15 @@ export function buildMech(group, S, key, mats, seed = (i) => i * .37 % 1) {
     for (const p of prims(node)) group.add(lightShadow(instanced(p.geometry, p.material, MEM.mechM, from, mats.length, { attr, shadow: p.castShadow && big(p) })));
   } return res;
 }
+/** подвижные узлы как препятствия для камеры */
+export const mechSolids = (S, key, res, n) => mechNodes(S, key).map((o) => ({ src: 1, from: res[nodeName(o)].from, n, geos: prims(o).map((p) => p.geometry), rule: key === 'lift' ? 1 : 0 }));
 export const touchMech = () => { MECH.needsUpdate = true; };
 export const setMechBase = (i, el) => MEM.mech.set(el, i * DIM.MF);
 
 // ---------- город ----------
 const Y = new THREE.Vector3(0, 1, 0);
 export function buildCity(A) {
-  const g = new THREE.Group(), smoke = [], lights = [], sparks = [], pick = [], beams = [], proxies = new THREE.Group(), by = {}; proxies.visible = false;
+  const g = new THREE.Group(), smoke = [], lights = [], sparks = [], pick = [], beams = [], solids = [], proxies = new THREE.Group(), by = {}; proxies.visible = false;
   const mat = (x, y, z, ry, s = 1) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(Y, ry), new THREE.Vector3(s, s, s));
   for (const [key, deg, r, s = 1, rot = 0] of PLACES) {
     const p = polar(deg, r); p.y = r > FLOOR + 5 ? surfaceY(p.x, p.z) - .25 : groundY(p.x, p.z) * (r > 40 ? .8 : 1);
@@ -210,13 +212,14 @@ export function buildCity(A) {
   const LOD = { tree_a: 58, tree_b: 58, lamp: 34, crates: 34, road: 32, grate: 32, tent: 44, pipe: 38, pipeloop: 42, pipevalve: 30, ice: 60, generator: 95, landship: 90, cliffmine: 80 }, glow = {}, batches = []; let top = 0;
   const addBatch = (key, list, mir) => {
     const S = A[key], st = staticPart(S, key), mats = list.map((l) => mat(l.p.x, l.p.y, l.p.z, l.ry, l.s)); if (!list.length || !st) return mats;
+    const body = DECK.has(key) ? null : { src: 0, from: 0, n: mats.length, geos: [], rule: key === 'lift' ? 1 : 0 }; if (body) solids.push(body);   // во что упирается камера: корпус, стёкла и окна
     for (const m of prims(st)) {
-      const geo = mir ? mirrorX(m.geometry) : m.geometry;
+      const geo = mir ? mirrorX(m.geometry) : m.geometry; body?.geos.push(geo);
       if (isGlow(m)) { const e = glow[m.material.name + (key === 'lift' ? '|lift' : '')] ||= Object.assign([], { mat: m.material }); mats.forEach((x) => e.push([geo, x])); continue; }   // фуникулёр ложится вместе со стеной, поэтому его огни отдельно
       if (m.material === GLASS) { const im = new THREE.InstancedMesh(geo, GLASS, mats.length); mats.forEach((x, i) => im.setMatrixAt(i, x)); im.renderOrder = 3; g.add(im); continue; }
       const n = mats.length, from = top, i = batches.length; top += n; if (top > DIM.STAT || i >= DIM.BATCH) throw new Error('построек больше, чем мест в ядре'); geo.computeBoundingSphere(); const bs = geo.boundingSphere, c = new THREE.Vector3();
       mats.forEach((x, k) => { MEM.statM.set(x.elements, (from + k) * 16); c.copy(bs.center).applyMatrix4(x); MEM.statS.set([c.x, c.y, c.z, bs.radius * list[k].s], (from + k) * 4); });
-      MEM.batch.set([from, n, LOD[key] || 60, 0, 0, 0], i * 6);
+      MEM.batch.set([from, n, LOD[key] || 60, 0, 0, 0], i * 6); if (body) body.from = from;
       const near = instanced(geo, m.material, MEM.near, from, n), far = instanced(slice(geo, geo.userData.far), m.material, MEM.far, from, n), sh = instanced(slice(geo, geo.userData.shadow), m.material, MEM.statM, from, n, { shadow: !DECK.has(key), dynamic: false });
       sh.userData = { key, list, gen: key === 'generator' }; near.count = far.count = 0; g.add(near, far); if (!DECK.has(key)) proxies.add(sh); pick.push(sh); batches.push([near, far]);
     } return mats;
@@ -225,7 +228,7 @@ export function buildCity(A) {
     const S = A[key], groups = [all.filter((l) => !l.mir), all.filter((l) => l.mir)], mk = marks(S, key, /^(smoke|steam|light|spark|fire)/);
     groups.forEach((list, mir) => {
       const mats = addBatch(key, list, mir); if (!list.length) return;
-      if (!mir) { const holder = new THREE.Group(); if (key === 'generator') holder.userData.gen = true; const m = buildMech(holder, S, key, mats, (i) => (i * .37) % 1 + (key === 'mine' ? .1 : 0)); if (holder.children.length) g.add(holder); if (m.yaw_head) mats.forEach((_, i) => beams.push(m.yaw_head.from + i)); }
+      if (!mir) { const holder = new THREE.Group(); if (key === 'generator') holder.userData.gen = true; const m = buildMech(holder, S, key, mats, (i) => (i * .37) % 1 + (key === 'mine' ? .1 : 0)); if (holder.children.length) g.add(holder); solids.push(...mechSolids(S, key, m, mats.length)); if (m.yaw_head) mats.forEach((_, i) => beams.push(m.yaw_head.from + i)); }
       list.forEach((l, i) => { for (const { n, p } of mk) {
         const w = p.clone(); if (mir) w.x *= -1; w.applyMatrix4(mats[i]);
         if (n.startsWith('smoke')) smoke.push({ p: w, kind: kinds[key] || 'puff', ...(key === 'landship' ? { size: [.6, 3.6], rise: 7 } : {}) });
@@ -260,7 +263,7 @@ export function buildCity(A) {
 
   // вагонетки: две на главном пути, третья ныряет в скалу
   const cartM = new Float32Array(3 * 16), cattr = view(cartM, 0, 3), cm = [0, 1, 2].map(() => new THREE.Matrix4()), carts = [0, 1, 2].map(() => ({ p: new THREE.Vector3(), z: 0 })); for (const m of prims(staticPart(A.cart, 'cart'))) g.add(lightShadow(instanced(m.geometry, m.material, cartM, 0, 3, { attr: cattr, shadow: m.castShadow })));
-  const cmech = buildMech(g, A.cart, 'cart', cm), d135 = polar(135, 1), e = (x) => x * x * (3 - 2 * x), phase = (c, T1, T2, T3, a, b) => c < T1 ? THREE.MathUtils.lerp(a, b, e(c / T1)) : c < T2 ? b : c < T3 ? THREE.MathUtils.lerp(b, a, e((c - T2) / (T3 - T2))) : a;
+  const cmech = buildMech(g, A.cart, 'cart', cm); solids.push({ src: 2, from: 2, n: 3, geos: prims(staticPart(A.cart, 'cart')).map((p) => p.geometry), rule: 0 }, ...mechSolids(A.cart, 'cart', cmech, 3)); const d135 = polar(135, 1), e = (x) => x * x * (3 - 2 * x), phase = (c, T1, T2, T3, a, b) => c < T1 ? THREE.MathUtils.lerp(a, b, e(c / T1)) : c < T2 ? b : c < T3 ? THREE.MathUtils.lerp(b, a, e((c - T2) / (T3 - T2))) : a;
   const cart = (t, dt) => {
     const z = -phase(t % 44, 15, 20, 37, 42.2, 14), q = phase(t % 30, 9, 14, 23, 63, 43.4), pos = [z, z - 2.95, q];
     carts.forEach((k, i) => { const v = dt ? (pos[i] - k.z) / dt : 0; k.z = pos[i]; if (i < 2) { k.p.set(0, .27, pos[i]); cm[i].makeTranslation(k.p.x, k.p.y, k.p.z); } else { k.p.copy(d135).multiplyScalar(q).setY(.27); cm[i].makeRotationY(Math.PI / 4).setPosition(k.p); } cm[i].toArray(cartM, i * 16); for (const m of Object.values(cmech)) { setMechBase(m.from + i, cm[i].elements); MEM.mech[(m.from + i) * DIM.MF + 25] = Math.abs(v) < 20 ? v / .38 * (i < 2 ? 1 : -1) : 0; } }); cattr.needsUpdate = true;
@@ -277,7 +280,7 @@ export function buildCity(A) {
     fr.setFromProjectionMatrix(pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); fr.planes.forEach((p, i) => { MEM.planes[i * 4] = p.normal.x; MEM.planes[i * 4 + 1] = p.normal.y; MEM.planes[i * 4 + 2] = p.normal.z; MEM.planes[i * 4 + 3] = p.constant; });
     if (W.cull(batches.length, cam.position.x, cam.position.y, cam.position.z)) batches.forEach(([a, b], i) => { if (!MEM.batch[i * 6 + 5]) return; a.count = MEM.batch[i * 6 + 3]; b.count = MEM.batch[i * 6 + 4]; a.visible = a.count > 0; b.visible = b.count > 0; a.instanceMatrix.needsUpdate = b.instanceMatrix.needsUpdate = true; });
   };
-  return { group: g, by, smoke, lights, sparks, pick, beams, cart, carts, cull, proxies, railFree, frustum: fr };
+  return { group: g, by, smoke, lights, sparks, pick, beams, solids, cart, carts, cartM, cull, proxies, railFree, frustum: fr };
 }
 
 // ---------- маска земли: R дороги, G контактные тени, B световые пятна ----------

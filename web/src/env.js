@@ -53,6 +53,10 @@ export const SINK = `uniform vec3 uCut;
   float sinkLand(vec3 p){ return -max(p.y-3.2,0.)*.94*cutK(p.xz,56.,61.); }
   float sinkLean(vec3 p){ return -max(p.y-3.2,0.)*.94*cutK(p.xz,49.,55.); }
   float sinkThing(vec2 p){ return -70.*smoothstep(0.,.3,cutK(p,66.,70.)); }`;
+const sms = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+/** какой край опустить при камере P и точке взгляда T: тот, что за спиной у зрителя; пока смотрим на плато, ничего не опускаем */
+export const cutOf = (P, T, out) => { const x = P.x - T.x, z = P.z - T.z, l = Math.hypot(x, z); return l > .3 ? out.set(x / l, z / l, 1 - sms(60, 70, Math.hypot(T.x, T.z))) : out; };
+export const cutK = (c, x, z, a, b) => c.z < .001 ? 0 : sms(2, 24, x * c.x + z * c.y) * sms(a, b, Math.hypot(x, z)) * c.z;
 /** то же правило на процессоре: виден ли сейчас предмет на плато */
 export const isSunk = (x, z) => { const c = U.uCut.value, r = Math.hypot(x, z); return r > 66 && c.z > .1 && x * c.x + z * c.y > 6; };
 

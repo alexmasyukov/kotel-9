@@ -1,7 +1,7 @@
 // Люди и «Спруты»: решения принимает JS раз в несколько секунд, движение, позы и отсечение каждый кадр считает WASM
 import * as THREE from 'three';
 import { U, patch, mulberry } from './env.js';
-import { RINGS, PLACES, polar, prims, marks, instanced, lightShadow, slice, mirrorX, staticPart, glowMat, buildMech, setMechBase, shared, at16 } from './city.js';
+import { RINGS, PLACES, polar, prims, marks, instanced, lightShadow, slice, mirrorX, staticPart, glowMat, buildMech, mechSolids, setMechBase, shared, at16 } from './city.js';
 import { W, M as MEM, N as DIM, F } from './sim.js';
 
 export const ACT = { idle: 0, walk: 1, chop: 2, carry: 4, warm: 5, pull: 6 };
@@ -213,6 +213,8 @@ export function mammothMesh(A, slot) {
 export class Mammoth {
   constructor(A, railFree) {
     this.R = 37.5; this.s = 4.25 * this.R; this.v = 1.2; this.railFree = railFree; this.group = mammothMesh(A, 0); this.m = new THREE.Matrix4(); this.p = new THREE.Vector3(); this.mech = buildMech(this.group, A.walker, 'walker', [this.m]);
+    const leg = (n) => prims(A.walker.getObjectByName(`walker__${n}`)).map((p) => p.geometry), at = (from, n, geos) => ({ src: 3, from, n, geos, rule: 0 });
+    this.solids = [at(0, 1, prims(staticPart(A.walker, 'walker')).map((p) => p.geometry)), ...[['leg_t', 1], ['leg_s', 5], ['leg_f', 9]].flatMap(([n, o]) => [at(o, 2, leg(n)), at(o + 2, 2, leg(n).map(mirrorX))]), ...mechSolids(A.walker, 'walker', this.mech, 1)];
     this.mk = Object.fromEntries(marks(A.walker, 'walker', /^(smoke|steam|light)/).map((m) => [m.n, m.p]));
   }
   update(dt, t) {

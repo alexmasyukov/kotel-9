@@ -44,11 +44,21 @@ body[data-tab=map] .dial{display:none}
 /* карта клавиш: без плашки, под ней только мягкая тень для чтения на снегу */
 .keys{position:relative;display:flex;align-items:center;gap:12px;font-size:13px;line-height:1.35;color:#d3dde2;text-shadow:0 1px 3px #0e171dd9}
 .keys::before{content:'';position:absolute;inset:-46px -60px -60px -70px;z-index:-1;background:radial-gradient(closest-side,#14202ac4,#14202a8c 55%,#14202a00)}
-.caps{display:grid;grid-template-columns:repeat(3,21px);gap:3px}
+.caps{display:grid;grid-template-columns:repeat(4,21px);gap:3px}
 .keys kbd{font:inherit;line-height:20px;height:21px;text-align:center;color:var(--frost);text-shadow:none;border-radius:3px;background:#1b2932b3;box-shadow:inset 0 0 0 1px #ffffff52}
 .keys kbd.on{background:var(--brass);color:var(--ink);box-shadow:none}
 .keys p{max-width:215px}
-body[data-tab=map] .corner{display:none}
+body[data-tab=map] .corner,body[data-tab=map] .tilt{display:none}
+/* угломер: наклон камеры, рычаг ходит по четверти круга в углу экрана */
+.tilt{position:fixed;right:0;bottom:0;width:158px;z-index:4;filter:drop-shadow(0 -4px 18px #0b141a99)}
+.tilt svg{display:block;width:100%;overflow:visible;touch-action:none;cursor:pointer;outline:none}
+.tilt svg:focus-visible .knob{stroke:#fff;stroke-width:3.5}
+.tilt .ring{fill:var(--enamel)}.tilt .fill{fill:var(--ember)}
+.tilt .num{font:400 14px var(--txt);fill:var(--ink);text-anchor:middle;dominant-baseline:central}
+.tilt .deg{font:400 34px var(--txt);fill:var(--frost);text-anchor:middle;font-variant-numeric:tabular-nums}
+.tilt .cap{font:400 15px var(--txt);fill:var(--mute);text-anchor:middle}
+.tilt .stop .knob{fill:var(--ember)}
+.night .tilt .ring{fill:#a5b3b5}
 .plate{width:300px;padding:18px 20px;background:#1b2932ea;border-top:3px solid var(--brass)}
 .plate h2,.info h2{font:400 27px/1.12 var(--disp)}
 .plate p{margin:8px 0 14px;color:var(--mute)}
@@ -90,10 +100,11 @@ body[data-tab=map] .corner{display:none}
   .tabs{grid-column:1/-1;grid-row:2;gap:22px}.tabs button{font-size:18px}
   .fps{margin:0}.fps span{display:none}
   .tools{gap:5px;padding-top:2px}.tools button{padding:5px 8px 6px;font-size:15px}
-  .corner{left:14px;right:14px;bottom:calc(min(372px,94vw)*.53)}.corner .plate{width:100%}.keys p{max-width:none}
+  .corner{left:14px;right:14px;bottom:calc(min(372px,94vw)*.53)}.corner .plate{width:100%}.keys p{max-width:min(250px,calc(100vw - 260px))}
   .atlas{width:100%;top:auto;height:37vh;padding:10px 14px 0;flex-direction:row;background:#17242df2}
   .chart{padding:0;width:42%;flex:none}#plan{max-height:33vh}#hint{display:none}.list{padding:0 0 20px;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:10px}.list button{font-size:15px;letter-spacing:-.01em}
   .info{left:12px;right:12px;bottom:calc(37vh + 8px);padding:9px 14px 11px;display:block}.info h2{font-size:22px}.info .d{display:none}.info dl{margin:4px 0 8px;gap:0 16px;justify-content:start}.info dt{font-size:14px;line-height:1.2}.info .acts{justify-content:flex-start}.info dd{font-size:17px;line-height:1.25}
 }
 @media (prefers-reduced-motion:reduce){.dial .lev,.load{transition:none}}
 @media (hover:none) and (pointer:coarse){.keys{display:none}}
+@media (max-width:700px){.tilt{width:124px;bottom:calc(min(372px,94vw)*.55)}}
