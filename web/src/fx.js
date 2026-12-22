@@ -1,6 +1,6 @@
 // Частицы целиком на GPU: дым, пар, снежные шлейфы, огонь, искры, снегопад, позёмка
 import * as THREE from 'three';
-import { U, mulberry } from './env.js';
+import { U, SINK, mulberry } from './env.js';
 
 const quad = () => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); return g; };
 
@@ -23,9 +23,9 @@ export function makeSmoke(emitters, opt = {}) {
   g.instanceCount = owner.length;
   const m = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, uniforms: { ...U, uCalm: { value: opt.calm ? 1 : 0 }, fogColor: { value: new THREE.Color() }, fogDensity: { value: 0 } }, fog: true,
-    vertexShader: `attribute vec4 aO,aP,aQ; uniform float uTime,uWindN,uCalm,uPlume,uNight; uniform vec2 uWind; varying vec2 vU; varying vec4 vK; varying float vZ; varying float vTy; varying float vHot;
+    vertexShader: `${SINK} attribute vec4 aO,aP,aQ; uniform float uTime,uWindN,uCalm,uPlume,uNight; uniform vec2 uWind; varying vec2 vU; varying vec4 vK; varying float vZ; varying float vTy; varying float vHot;
       void main(){ float age = fract(uTime/aP.w + aO.w); float cyc = floor(uTime/aP.w + aO.w); float r1 = fract(sin((cyc+aQ.z*77.)*12.99)*4375.5), r2 = fract(r1*91.7+aQ.w);
-        float t = age*aP.w; vec3 p = aO.xyz; vec2 w = uWind*(1.-uCalm)+vec2(.3,.1)*uCalm;
+        float t = age*aP.w; vec3 p = aO.xyz; p.y += sinkThing(p.xz); vec2 w = uWind*(1.-uCalm)+vec2(.3,.1)*uCalm;
         float wn = uWindN*(1.-uCalm);
         float up = aP.z*(1.-pow(1.-age,1.7))*(1.-.62*min(wn,1.)*(aQ.y<1.5?1.:0.));
         p.y += up; p.xz += w*t*(aQ.y>1.5?.95:.62)*smoothstep(0.,.35,age+.12);
@@ -101,12 +101,12 @@ export function makeSnow(max = 26000) {
       const vec3 B = vec3(96.,58.,96.);
       void main(){ vec3 p = aS.xyz*B + uSnowOff*(.75+.5*aS.w); p += vec3(sin(uTime*.9+aS.w*40.),0.,cos(uTime*.7+aS.x*40.))*(.7-.4*uStorm); vec3 lo = uC-B*.5; p = lo + mod(p-lo,B);
         vec3 vel = vec3(uWind.x*1.15,-uFall,uWind.y*1.15); vec4 mv = modelViewMatrix*vec4(p,1.); vec2 vv = (modelViewMatrix*vec4(vel,0.)).xy; float sp = length(vv); vec2 d = sp>.01?vv/sp:vec2(0.,1.);
-        float s = (.045+.06*aS.w)*(1.+max(0.,-mv.z-18.)*.016); float st = 1.+sp*.16*(.4+uStorm); mv.xy += d*position.x*s*st + vec2(-d.y,d.x)*position.y*s; gl_Position = projectionMatrix*mv; vU = position.xy;
+        float s = (.010+.014*aS.w)*(.35+max(0.,-mv.z)*.045); float st = 1.+sp*.16*(.4+uStorm); mv.xy += d*position.x*s*st + vec2(-d.y,d.x)*position.y*s; gl_Position = projectionMatrix*mv; vU = position.xy;
         float r = length(p.xz); float heat = smoothstep(4.,17.,r+max(0.,p.y-26.)); vA = heat*smoothstep(4.,15.,-mv.z)*smoothstep(75.,45.,-mv.z)/(.75+.25*st); }`,
     fragmentShader: `uniform float uNight; uniform vec3 uSmokeLit; varying vec2 vU; varying float vA; void main(){ float a = smoothstep(1.,.2,length(vU))*vA; if(a<.01) discard; gl_FragColor = vec4(mix(vec3(.95,.97,1.),uSmokeLit*1.7+.10,uNight),a*.85); }`,
   });
   const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 8;
-  mesh.tick = (cam, look, env) => { m.uniforms.uC.value.copy(cam).lerp(look, .5); const d = cam.distanceTo(look); if (d > 80) m.uniforms.uC.value.copy(cam).add(look.clone().sub(cam).setLength(42)); m.uniforms.uFall.value = env.fall; g.instanceCount = Math.floor(max * env.n); mesh.visible = g.instanceCount > 10; };
+  mesh.tick = (cam, look, env) => { m.uniforms.uC.value.copy(cam).lerp(look, .5); const d = cam.distanceTo(look); if (d > 80) m.uniforms.uC.value.copy(cam).add(look.clone().sub(cam).setLength(42)); m.uniforms.uFall.value = env.fall; g.instanceCount = Math.floor(max * Math.sqrt(env.n)); mesh.visible = g.instanceCount > 10; };
   return mesh;
 }
 
@@ -134,7 +134,7 @@ export function makeHalos(points) {
   const at = new THREE.InstancedBufferAttribute(new Float32Array(a), 4); g.setAttribute('aH', at); g.instanceCount = points.length;
   const m = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { ...U },
-    vertexShader: `attribute vec4 aH; uniform float uStorm; varying vec2 vU; void main(){ vec4 mv = modelViewMatrix*vec4(aH.xyz,1.); mv.xyz *= 1.-.5/length(mv.xyz); mv.xy += position.xy*aH.w*(1.5+uStorm*1.3); gl_Position = projectionMatrix*mv; vU = position.xy; }`,
+    vertexShader: `${SINK} attribute vec4 aH; uniform float uStorm; varying vec2 vU; void main(){ vec4 mv = modelViewMatrix*vec4(aH.xyz+vec3(0.,sinkThing(aH.xz),0.),1.); mv.xyz *= 1.-.5/length(mv.xyz); mv.xy += position.xy*aH.w*(1.5+uStorm*1.3); gl_Position = projectionMatrix*mv; vU = position.xy; }`,
     fragmentShader: `uniform float uNight,uStorm; varying vec2 vU; void main(){ float d = length(vU); float a = pow(max(0.,1.-d),2.6)*mix(.07,.5+.25*uStorm,uNight); gl_FragColor = vec4(vec3(1.,.62,.28)*a,a); }`,
   });
   const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 7; mesh.at = at; return mesh;

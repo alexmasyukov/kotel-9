@@ -116,10 +116,10 @@ const isGlow = (m) => m.material.name.startsWith('glow_');
 function prepare(scene, key, tex) {
   const q = new THREE.MeshStandardMaterial({ map: tex.map, normalMap: tex.normalMap, normalScale: new THREE.Vector2(1, -1), aoMap: tex.orm, roughnessMap: tex.orm, metalnessMap: tex.orm, roughness: 1, metalness: .86, envMapIntensity: 1.25, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide });
   q.name = key + '_atlas'; if (key === 'ice') { q.color.set('#9ccbe4'); q.roughness = .55; q.emissive.set('#123244'); q.emissiveIntensity = .55; }
-  if (key !== 'worker' && key !== 'robot') patch(q, { detail: !MOVING.has(key) && key[0] !== 't', snow: !(MOVING.has(key) || key === 'generator' || key === 'grate'), clamp: true, sway: key.startsWith('tree') ? 'tree' : key === 'tent' ? 'tent' : undefined });
+  if (key !== 'worker' && key !== 'robot') patch(q, { detail: !MOVING.has(key) && key[0] !== 't', snow: !(MOVING.has(key) || key === 'generator' || key === 'grate'), clamp: true, lean: key === 'lift' || undefined, sway: key.startsWith('tree') ? 'tree' : key === 'tent' ? 'tent' : undefined });
   scene.updateMatrixWorld(true);
   for (const m of prims(scene)) {
-    const nm = m.material.name; m.material = GLOW[nm] || (nm === 'glass_green' ? GLASS : q);
+    const nm = m.material.name; m.material = key === 'lift' && GLOW[nm] ? glowMat(nm, { lean: true }) : GLOW[nm] || (nm === 'glass_green' ? GLASS : q);
     rank(m.geometry, key); m.castShadow = m.material === q; m.receiveShadow = m.material === q;
   }
 }
@@ -212,7 +212,7 @@ export function buildCity(A) {
     const S = A[key], st = staticPart(S, key), mats = list.map((l) => mat(l.p.x, l.p.y, l.p.z, l.ry, l.s)); if (!list.length || !st) return mats;
     for (const m of prims(st)) {
       const geo = mir ? mirrorX(m.geometry) : m.geometry;
-      if (isGlow(m)) { const e = glow[m.material.name] ||= []; mats.forEach((x) => e.push([geo, x])); continue; }
+      if (isGlow(m)) { const e = glow[m.material.name + (key === 'lift' ? '|lift' : '')] ||= Object.assign([], { mat: m.material }); mats.forEach((x) => e.push([geo, x])); continue; }   // фуникулёр ложится вместе со стеной, поэтому его огни отдельно
       if (m.material === GLASS) { const im = new THREE.InstancedMesh(geo, GLASS, mats.length); mats.forEach((x, i) => im.setMatrixAt(i, x)); im.renderOrder = 3; g.add(im); continue; }
       const n = mats.length, from = top, i = batches.length; top += n; if (top > DIM.STAT || i >= DIM.BATCH) throw new Error('построек больше, чем мест в ядре'); geo.computeBoundingSphere(); const bs = geo.boundingSphere, c = new THREE.Vector3();
       mats.forEach((x, k) => { MEM.statM.set(x.elements, (from + k) * 16); c.copy(bs.center).applyMatrix4(x); MEM.statS.set([c.x, c.y, c.z, bs.radius * list[k].s], (from + k) * 4); });
@@ -237,10 +237,10 @@ export function buildCity(A) {
   }
   g.add(proxies);
   // всё светящееся статичное - одной сеткой на материал
-  for (const [nm, list] of Object.entries(glow)) {
+  for (const list of Object.values(glow)) {
     let nv = 0, ni = 0; for (const [q] of list) { nv += q.attributes.position.count; ni += q.index.count; } const P = new Float32Array(nv * 3), R = new Float32Array(nv * 3), I = new Uint32Array(ni), v = new THREE.Vector3(), nm3 = new THREE.Matrix3(); let a = 0, b = 0;
     for (const [q, x] of list) { nm3.getNormalMatrix(x); const p = q.attributes.position, r = q.attributes.normal, ix = q.index; for (let i = 0; i < ix.count; i++) I[b++] = ix.getX(i) + a; for (let i = 0; i < p.count; i++, a++) { v.fromBufferAttribute(p, i).applyMatrix4(x).toArray(P, a * 3); v.fromBufferAttribute(r, i).applyMatrix3(nm3).normalize().toArray(R, a * 3); } }
-    const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(P, 3)); q.setAttribute('normal', new THREE.BufferAttribute(R, 3)); q.setIndex(new THREE.BufferAttribute(I, 1)); const m = new THREE.Mesh(q, GLOW[nm]); m.frustumCulled = false; g.add(m);
+    const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(P, 3)); q.setAttribute('normal', new THREE.BufferAttribute(R, 3)); q.setIndex(new THREE.BufferAttribute(I, 1)); const m = new THREE.Mesh(q, list.mat); m.frustumCulled = false; g.add(m);
   }
   // рельсы: от шахты к генератору и от скалы к внешнему кольцу
   const steel = patch(new THREE.MeshStandardMaterial({ color: '#6d6a68', roughness: .45, metalness: .8 }), {}), wood = patch(new THREE.MeshStandardMaterial({ color: '#4a382a', roughness: .9 }), {});

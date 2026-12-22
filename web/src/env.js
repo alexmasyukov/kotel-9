@@ -43,8 +43,18 @@ export function fbm(x, y, o = 4) { let s = 0, a = .5, t = 0; for (let i = 0; i <
 export const U = {
   uTime: { value: 0 }, uWind: { value: new THREE.Vector2(1, 0) }, uWindN: { value: .1 }, uSnowOff: { value: new THREE.Vector3() },
   uDrift: { value: new THREE.Vector2() }, uDriftA: { value: 0 }, uCover: { value: .3 }, uNight: { value: 0 }, uFire: { value: 1 }, uNoise: { value: makeNoise() },
-  uPlume: { value: 0 }, uSmokeLit: { value: new THREE.Color(1, 1, 1) }, uOver: { value: 0 }, uStorm: { value: 0 },
+  uCut: { value: new THREE.Vector3(0, 1, 0) }, uPlume: { value: 0 }, uSmokeLit: { value: new THREE.Color(1, 1, 1) }, uOver: { value: 0 }, uStorm: { value: 0 },
 };
+
+// Ближний к зрителю край ледника опускается, чтобы камера шла в одной плоскости и стена не закрывала город.
+// uCut: xy - направление на камеру, z - сила. Рельеф приседает почти до уровня дна, а то, что стоит на плато, уходит под снег
+export const SINK = `uniform vec3 uCut;
+  float cutK(vec2 p, float a, float b){ return uCut.z<.001 ? 0. : smoothstep(2.,24.,dot(p,uCut.xy))*smoothstep(a,b,length(p))*uCut.z; }
+  float sinkLand(vec3 p){ return -max(p.y-3.2,0.)*.94*cutK(p.xz,56.,61.); }
+  float sinkLean(vec3 p){ return -max(p.y-3.2,0.)*.94*cutK(p.xz,49.,55.); }
+  float sinkThing(vec2 p){ return -70.*smoothstep(0.,.3,cutK(p,66.,70.)); }`;
+/** то же правило на процессоре: виден ли сейчас предмет на плато */
+export const isSunk = (x, z) => { const c = U.uCut.value, r = Math.hypot(x, z); return r > 66 && c.z > .1 && x * c.x + z * c.y > 6; };
 
 // ---------- патч стандартного материала: снег сверху, детализация, качание ----------
 export function patch(mat, o = {}) {
@@ -52,7 +62,7 @@ export function patch(mat, o = {}) {
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-      varying vec3 vWP; uniform float uTime,uWindN; uniform vec2 uWind; ${o.head || ''}`)
+      varying vec3 vWP; uniform float uTime,uWindN; uniform vec2 uWind; ${o.sink === false ? '' : SINK} ${o.head || ''}`)
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${o.normalCode || ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${o.beginCode || ''}\n${o.sway ? SWAY[o.sway] : ''}`)
       .replace('#include <project_vertex>', `#include <project_vertex>
@@ -60,7 +70,17 @@ export function patch(mat, o = {}) {
         #ifdef USE_INSTANCING
           wpp = instanceMatrix*wpp;
         #endif
-        vWP = (modelMatrix*wpp).xyz;`);
+        vWP = (modelMatrix*wpp).xyz;
+        ${o.sink === false ? '' : `{ ${o.land ? 'float sk = sinkLand(vWP);' : o.lean ? 'float sk = sinkLean(vWP);' : `vec2 so = vWP.xz;
+        #ifdef USE_INSTANCING
+          so = (modelMatrix*instanceMatrix[3]).xz;
+        #endif
+        float sk = sinkThing(so);`} mvPosition.xyz += (viewMatrix*vec4(0.,sk,0.,0.)).xyz; gl_Position = projectionMatrix*mvPosition; }`}`)
+      // на опущенном снегу нет теней от того, что ушло под него
+      .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
+        ${o.land ? `#ifdef USE_SHADOWMAP
+          worldPosition.y += 60.*cutK(vWP.xz,56.,61.);
+        #endif` : ''}`);
     if (o.clamp) s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(.7)); reflectedLight.directDiffuse = min(reflectedLight.directDiffuse, vec3(.6));');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       varying vec3 vWP; uniform float uCover,uTime,uNight,uFire; uniform sampler2D uNoise; ${o.fragHead || ''}`)
@@ -134,7 +154,7 @@ export function makeSky() {
 // ---------- режимы ----------
 export const WEATHER = {
   clear: { name: 'Без снега', cover: .34, fog: .0032, n: 0, over: .12, sun: 1, frost: .0, storm: 0, fall: 1.2, t: 0 },
-  snow: { name: 'Снег', cover: .72, fog: .0060, n: .3, over: .72, sun: .42, frost: .22, storm: .25, fall: 2.2, t: -7 },
+  snow: { name: 'Снег', cover: .68, fog: .0046, n: .36, over: .6, sun: .58, frost: .22, storm: .25, fall: 2.2, t: -7 },
   storm: { name: 'Метель', cover: 1.05, fog: .0112, n: 1, over: 1, sun: .12, frost: 1, storm: 1, fall: 3.4, t: -24 },
 };
 export const WIND = [{ name: 'Слабый', v: 1.6, n: .12 }, { name: 'Сильный', v: 6.5, n: .5 }, { name: 'Мощный', v: 14, n: 1 }];

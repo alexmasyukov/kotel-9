@@ -2,7 +2,7 @@ import '@fontsource/oranienbaum/cyrillic-400.css'; import '@fontsource/oranienba
 import './style.css';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { U, Environment, WEATHER } from './env.js';
+import { U, Environment, WEATHER, isSunk } from './env.js';
 import { buildTerrain, surfaceY } from './terrain.js';
 import { CATALOG, loadAssets, buildCity, buildMask, tickMaterials, prims, marks, polar, buildMech, setMechBase, staticPart, touchMech, lightShadow } from './city.js';
 import { buildGraph, People, Robots, Mammoth } from './agents.js';
@@ -25,7 +25,7 @@ const controls = new OrbitControls(camera, canvas); Object.assign(controls, { en
 const post = new Post(renderer, 4), pace = new Pace(Q);
 
 let tab = 'city', stage, plan, focus = null, sound = new Sound(), cycle = false;
-const state = { weather: 'clear', wind: 0, night: 0 };
+const state = { weather: 'snow', wind: 0, night: 0 };
 
 async function boot() {
   const A = await loadAssets(renderer, (p) => { $('.load i').style.width = `${p * 100}%`; });
@@ -63,11 +63,14 @@ async function boot() {
   const dial = makeDial($('#dial'), (g, val) => { state[g] = val; if (g === 'night' && cycle) press('#b-cycle', cycle = false); apply(); });
   if (WEATHER[Q.get('weather')]) state.weather = Q.get('weather'); if (Q.get('wind')) state.wind = Math.min(2, +Q.get('wind') | 0); if (Q.get('night')) state.night = 1;
   const sync = () => { for (const k in state) dial.set(k, state[k]); apply(); }; sync();
+  // те же режимы с клавиатуры: 1-3 погода, 4-6 ветер, N ночь
+  const HOT = { Digit1: ['weather', 'clear'], Digit2: ['weather', 'snow'], Digit3: ['weather', 'storm'], Digit4: ['wind', 0], Digit5: ['wind', 1], Digit6: ['wind', 2] };
+  const weather = (code) => { if (code === 'KeyN') { state.night = 1 - state.night; if (cycle) press('#b-cycle', cycle = false); } else if (HOT[code]) state[HOT[code][0]] = HOT[code][1]; else return; sync(); };
   const press = (s, on) => $(s).setAttribute('aria-pressed', on);
   $('#b-orbit').onclick = () => press('#b-orbit', controls.autoRotate = !controls.autoRotate); $('#b-cycle').onclick = () => { press('#b-cycle', cycle = !cycle); cyT = 1e3; }; $('#fps').onclick = (e) => { const b = e.target.closest('button'); if (b) { pace.set(+b.dataset.fps); fpsUi(); } }; $('#b-sound').onclick = () => { sound.toggle(!sound.on); press('#b-sound', sound.on); };
   const fpsUi = () => $('#fps').querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', +b.dataset.fps === pace.fps)); fpsUi();
   let cyT = 0; if (Q.has('still') || matchMedia('(prefers-reduced-motion:reduce)').matches) { controls.autoRotate = false; press('#b-orbit', false); }
-  addEventListener('keydown', (e) => { if (e.metaKey || e.ctrlKey || e.altKey) return; const w = { 1: 'clear', 2: 'snow', 3: 'storm' }[e.key]; if (w) state.weather = w; else if (/^[456]$/.test(e.key)) state.wind = +e.key - 4; else if (e.code === 'KeyN') state.night = 1 - state.night; else return; sync(); });
+  addEventListener('keydown', (e) => { if (e.metaKey || e.ctrlKey || e.altKey) return; if (!e.repeat) weather(e.code.replace('Numpad', 'Digit')); });
 
   // каталог
   stage = new Stage(A, env.envTex, (c) => new OrbitControls(c, canvas));
@@ -95,7 +98,7 @@ async function boot() {
   // выбор объекта кликом в городе
   let dn = null; canvas.addEventListener('pointerdown', (e) => { dn = e.button ? null : [e.clientX, e.clientY]; });
   // камера в руках игрока: движение отпускает слежение, поворот оставляет его
-  const lift = new THREE.Vector3(), rig = new Rts(camera, controls, canvas, {
+  const rig = new Rts(camera, controls, canvas, {
     active: () => tab === 'city',
     use(how) { if (focus && (how === 'move' || focus.t < 1)) focus = null; if (controls.autoRotate) press('#b-orbit', controls.autoRotate = false); },
     key(code, on) { $(`#keys [data-k=${code}]`)?.classList.toggle('on', on); },
@@ -104,7 +107,7 @@ async function boot() {
   canvas.addEventListener('pointerup', (e) => {
     if (tab !== 'city' || !dn || Math.hypot(e.clientX - dn[0], e.clientY - dn[1]) > 5) return; m2.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); ray.setFromCamera(m2, camera);
     let best = null, bd = 1e9; const near = (k, p, r, y) => { v.copy(p); v.y += y; const d = v.distanceTo(ray.ray.origin); if (ray.ray.distanceToPoint(v) < r && d < bd) { bd = d; best = k; } };
-    const h = ray.intersectObjects(city.pick, false)[0]; if (h) { best = h.object.userData.key; bd = h.distance; } robots.list.forEach((o) => near('robot', o.p, 2, 2.6)); people.list.forEach((o) => o.get('vis') && near('worker', o.p, .8, 1)); near('airship', ship.position, 5, 5); city.by.gasholder.forEach((o) => near('gasholder', o.p, 4.6, 4.5)); city.by.windmill.forEach((o) => near('windmill', o.p, 3.4 * o.s, 9.5 * o.s)); near('walker', walker.p, 4.6, 8); city.carts.forEach((c) => near('cart', c.p, 1.5, 1));
+    const h = ray.intersectObjects(city.pick, false).find((q) => { const a = q.object.instanceMatrix.array, i = q.instanceId * 16; return !isSunk(a[i + 12], a[i + 14]); }); if (h) { best = h.object.userData.key; bd = h.distance; } robots.list.forEach((o) => near('robot', o.p, 2, 2.6)); people.list.forEach((o) => o.get('vis') && near('worker', o.p, .8, 1)); near('airship', ship.position, 5, 5); city.by.gasholder.forEach((o) => near('gasholder', o.p, 4.6, 4.5)); city.by.windmill.forEach((o) => isSunk(o.p.x, o.p.z) || near('windmill', o.p, 3.4 * o.s, 9.5 * o.s)); near('walker', walker.p, 4.6, 8); city.carts.forEach((c) => near('cart', c.p, 1.5, 1));
     const pl = $('#plate'); if (!best) { pl.hidden = true; return; } const c = CATALOG.find((q) => q.key === best); pl.hidden = false; pl.querySelector('h2').textContent = c.title; pl.querySelector('p').textContent = c.text; pl.querySelector('.go').onclick = () => inspect(best);
   });
   $('#plate .x').onclick = () => { $('#plate').hidden = true; };
@@ -118,7 +121,6 @@ async function boot() {
 
   // ---------- цикл ----------
   let shadowT = 0, planT = 0, ramF = 0; const nR = robots.list.length, FWD = new THREE.Vector3(), LO = [0, 1, 2, 3, 4];
-  const tall = [...city.by.landship.map((o) => [o, 17, 17]), ...city.by.windmill.map((o) => [o, 10, 20])];
   const base = (I, el) => { for (const m of Object.values(I)) setMechBase(m.from, el); };
   const sim = (dt) => {
     env.update(dt); const t = U.uTime.value, wn = U.uWindN.value; tickMaterials(); city.cart(t, dt); people.update(dt); robots.update(dt, sparks.pts); walker.update(dt, t);
@@ -138,14 +140,9 @@ async function boot() {
   const frame = (now) => {
     const dt = pace.tick(now); if (!dt) return; if (pace.dirty) resize(); renderer.info.reset();
     if (tab === 'city') {
-      sim(dt); camera.position.sub(lift);
+      sim(dt); 
       if (focus) { const p = focus.get?.(); if (p) { v.subVectors(p, focus.last); focus.last.copy(p); } if (focus.t < 1) { focus.t = Math.min(1, focus.t + dt / 1.9); const e = focus.t < .5 ? 4 * focus.t ** 3 : 1 - (-2 * focus.t + 2) ** 3 / 2; if (p) { focus.b.add(v); focus.tb.add(v); } camera.position.lerpVectors(focus.a, focus.b, e); controls.target.lerpVectors(focus.ta, focus.tb, e); } else if (p) { camera.position.add(v); controls.target.add(v); } else focus = null; }
-      rig.update(dt); controls.update(dt); lift.copy(camera.position);
-      // поправка поверх положения игрока: за кромкой ледника смотрим поверх стены и не пролетаем сквозь ледоход с ветряками; вернулись - она исчезает
-      const cr = Math.hypot(camera.position.x, camera.position.z), gy = Math.max(surfaceY(camera.position.x, camera.position.z) + 1.6, cr > 58 ? THREE.MathUtils.smoothstep(cr, 58, 70) * 40 + Math.max(0, cr - 70) * .6 : 0);
-      if (camera.position.y < gy) camera.position.y = gy;
-      for (const [o, r, h] of tall) { const d = Math.hypot(camera.position.x - o.p.x, camera.position.z - o.p.z), top = o.p.y + h; if (d < r && camera.position.y < top) { const k = r / Math.max(d, .1); camera.position.x = o.p.x + (camera.position.x - o.p.x) * k; camera.position.z = o.p.z + (camera.position.z - o.p.z) * k; } }
-      lift.subVectors(camera.position, lift); if (lift.lengthSq() > 1e-6) camera.lookAt(controls.target);
+      rig.update(dt); controls.update(dt); rig.cut(); if (controls.target.y > 13) camera.position.y = Math.max(camera.position.y, surfaceY(camera.position.x, camera.position.z) + 1.6);
       camera.updateMatrixWorld(); city.cull(camera); people.draw(camera); robots.draw(camera, city.frustum);
       shadowT += dt; if (shadowT > 1 / 32) { shadowT = 0; env.sun.shadow.needsUpdate = true; }   // тени 30 раз в секунду: на глаз то же, а сцена рисуется вдвое реже
       snow.tick(camera.position, controls.target, env.cur); drift.tick(); post.grade.uFx.value = 1; post.render(scene, camera); sound.tick(camera.position.length());

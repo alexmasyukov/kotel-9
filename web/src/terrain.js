@@ -47,7 +47,7 @@ export function buildTerrain(mask) {
   for (let i = 0; i < nr; i++) for (let j = 0; j < na; j++) { const k = (j + 1) % na, a = i * na + j, b = i * na + k, c = a + na, d = b + na; idx.push(a, c, b, b, c, d); }
   const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); fg.setIndex(idx); fg.computeVertexNormals();
   const fm = patch(new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: .9 }), {
-    detail: false, snow: false, fragHead: 'uniform sampler2D uMask; uniform float uStorm;',
+    sink: false, detail: false, snow: false, fragHead: 'uniform sampler2D uMask; uniform float uStorm;',
     after: (s) => { s.uniforms.uMask = { value: mask }; },
     frag: `
       vec2 q = vWP.xz; float r = length(q);
@@ -84,7 +84,7 @@ export function buildTerrain(mask) {
   for (let i = 0; i < wa; i++) for (let j = 0; j < wv; j++) { const a = P0[i][j], b = P0[i + 1][j], c = P0[i][j + 1], d = P0[i + 1][j + 1]; if ((i + j) % 2) wp.push(...a, ...c, ...b, ...b, ...c, ...d); else wp.push(...a, ...c, ...d, ...a, ...d, ...b); }
   const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wp, 3)); wg.computeVertexNormals(); smoothNormals(wg);
   const wm = patch(new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: .3, side: THREE.DoubleSide }), {
-    detail: false, snow: false,
+    land: true, detail: false, snow: false,
     frag: ICE, 
   });
   const wall = new THREE.Mesh(wg, wm); wall.castShadow = wall.receiveShadow = true; g.add(wall);
@@ -98,7 +98,7 @@ export function buildTerrain(mask) {
   for (let i = 0; i < pr; i++) for (let j = 0; j < wa; j++) { const k = (j + 1) % wa, a = i * wa + j, b = i * wa + k, c = a + wa, d = b + wa; pi.push(a, c, b, b, c, d); }
   const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(pp, 3)); pg.setIndex(pi); pg.computeVertexNormals();
   const pm = patch(new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: .9 }), {
-    detail: false, snow: false,
+    land: true, detail: false, snow: false,
     frag: `vec2 q = vWP.xz; float n1 = texture2D(uNoise,q*.013).r, n2 = texture2D(uNoise,vec2(q.x*.05+q.y*.03,q.y*.16-q.x*.06)).g, n3 = texture2D(uNoise,q*.3).b;
       vec3 c = mix(vec3(.66,.75,.86),vec3(.91,.95,.99), n2*.55+n3*.45); c = mix(c, vec3(.38,.55,.68), smoothstep(.75,.45,wn.y)*.8);
       diffuseColor.rgb = c*(.86+.2*n1); normal = normalize(normal + (viewMatrix*vec4((n2-.5)*.7,0.,(n3-.5)*.5,0.)).xyz*.5);`,
