@@ -60,8 +60,8 @@ export const polar = (deg, r) => new THREE.Vector3(Math.cos(deg * D2R) * r, 0, -
 export const PLACES = [
   ['generator', 0, 0],
   // ближнее кольцо
-  ['workshop', 22.5, 19.6], ['canteen', 67.5, 19.8], ['greenhouse', 112.5, 19.7], ['infirmary', 157.5, 19.6], ['bunkhouse', 202.5, 19.4], ['bunkhouse', 338.5, 19.4],
-  ['tent', 237, 19, .9], ['tent', 258, 19, .9], ['clock', 292.5, 19.8], ['crates', 280, 19.5], ['crates', 304, 18.4, 1, 2],
+  ['workshop', 22.5, 19.6], ['canteen', 67.5, 19.8], ['greenhouse', 112.5, 19.7], ['infirmary', 157.5, 19.6], ['clock', 202.5, 19.8, .7], ['bunkhouse', 338.5, 19.4],
+  ['tent', 237, 19, .9], ['tent', 258, 19, .9], ['bunkhouse', 292.5, 19.4], ['crates', 190, 19.5], ['crates', 214, 18.4, 1, 2],
   // среднее кольцо
   ['bunkhouse', 13.5, 31], ['bunkhouse', 31.5, 31], ['bunkhouse', 58.5, 31], ['depot', 76, 31], ['bunkhouse', 103.5, 31], ['greenhouse', 121.5, 31],
   ['tent', 146, 31, .92], ['tent', 157.5, 31.6, .92], ['tent', 169, 31, .92], ['tent', 191, 31, .92], ['tent', 202.5, 31.6, .92], ['tent', 214, 31, .92],
