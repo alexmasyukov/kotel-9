@@ -24,7 +24,7 @@ import { Atlas, entry, layoutStage } from './atlas.js';
 import { Sound } from './audio.js';
 
 const SHADOW_STEP = 1 / 32, PLAN_STEP = 1 / 8;   // тени 30 раз в секунду: на глаз то же, а сцена рисуется вдвое реже; план города обновляем ещё реже
-const START = { tilt: 37, turn: 27.3, dist: 146.6 };   // откуда смотрим при запуске: наклон и поворот в градусах, расстояние до точки взгляда
+const START = { tilt: 37, turn: 27.3, dist: 105 };   // откуда смотрим при запуске: наклон и поворот в градусах, расстояние до точки взгляда
 const Q = new URLSearchParams(location.search), canvas = $('#view');
 
 function makeRenderer() {

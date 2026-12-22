@@ -8,7 +8,7 @@ const HALF_DAY = 30;   // секунд до смены дня и ночи
 
 export class Modes {
   constructor(env, Q) {
-    this.env = env; this.state = { weather: 'snow', wind: 0, night: 0 }; this.boost = Q.has('boost'); this.cycle = false; this.clock = 0; const s = this.state;
+    this.env = env; this.state = { weather: 'snow', wind: 0, night: 0 }; this.boost = Q.has('boost'); this.cycle = false; this.clock = 0; this.bars = {}; const s = this.state;
     if (WEATHER[Q.get('weather')]) s.weather = Q.get('weather'); if (Q.get('wind')) s.wind = Math.min(2, +Q.get('wind') | 0); if (Q.get('night')) s.night = 1;
     this.dial = makeDial($('#dial'), (g, value) => { s[g] = value; if (g === 'night') this.setCycle(false); this.apply(); });
     $('#b-cycle').onclick = () => { this.setCycle(!this.cycle); this.clock = HALF_DAY; };   // первая смена сразу
@@ -22,7 +22,7 @@ export class Modes {
     this.sync();
   }
   setBoost(on) { this.boost = on; this.apply(); }
-  setCycle(on) { this.cycle = on; press('#b-cycle', on); }
+  setCycle(on) { this.cycle = on; press('#b-cycle', on); $('#b-cycle').classList.toggle('on', on); }
   /** показать состояние на телеграфе и передать его погоде */
   sync() { for (const g in this.state) this.dial.set(g, this.state[g]); this.apply(); }
   apply() {
@@ -30,8 +30,9 @@ export class Modes {
     // на форсаже котёл отбивает мороз от города, снаружи холод прежний
     const cold = WEATHER[weather].t - night * 9 - wind * 5, t = this.boost ? Math.round(9 + cold / 8) : cold - 29; $('#temp').innerHTML = `${this.boost ? 'В городе' : 'Снаружи'} <b>${t > 0 ? '+' : ''}${String(t).replace('-', '−')} °C</b>`;
   }
+  bar(id, k) { const v = Math.min(1, k).toFixed(2); if (this.bars[id] !== v) { this.bars[id] = v; $(id).style.setProperty('--k', v); } }
   tick(dt) {
-    const melt = this.env.cur.melt.toFixed(2); if (melt !== this.melt) { this.melt = melt; $('#b-boost').style.setProperty('--melt', melt); }   // полоса жара на кнопке
+    this.bar('#b-boost', this.env.cur.melt); this.bar('#b-cycle', this.cycle ? this.clock / HALF_DAY : 0);   // сколько растаяло и сколько прошло от половины суток
     if (!this.cycle) return; this.clock += dt; if (this.clock > HALF_DAY) { this.clock = 0; this.state.night = 1 - this.state.night; this.sync(); }
   }
 }

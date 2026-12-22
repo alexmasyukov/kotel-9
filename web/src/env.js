@@ -236,7 +236,8 @@ export class Environment {
     this.hemi.intensity = THREE.MathUtils.lerp(DAY.hemi, NIGHT.hemi, n) * (1 + c.over * .25);
     this.scene.environmentIntensity = THREE.MathUtils.lerp(DAY.env, NIGHT.env, n) * (1 - c.over * .25);
     this.scene.fog.color.copy(mix(DAY.fog, NIGHT.fog)).lerp(grey, c.over * .6); this.scene.fog.density = c.fog;
-    const f = U.uFire.value * (1 + c.force * .8);
+    // на форсаже котёл заливает светом всю впадину: ярче, дальше и с меньшим спадом
+    const f = U.uFire.value * (1 + c.force * .8), far = c.force; this.fire.distance = 90 + 50 * far; this.fire.decay = 1.7 - .3 * far; this.torch.distance = 60 + 80 * far; this.torch.decay = 1.6 - .3 * far; this.torch.position.y = 28 + 9 * far;
     this.fire.intensity = THREE.MathUtils.lerp(130, 430, n) * f; this.torch.intensity = THREE.MathUtils.lerp(55, 150, n) * f;
     U.uSmokeLit.value.copy(this.hemi.color).multiplyScalar(this.hemi.intensity * .55).add(TMP[ti++ % 16].copy(this.sun.color).multiplyScalar(this.sun.intensity * .16));
   }
