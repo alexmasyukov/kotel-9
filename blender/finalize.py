@@ -1,6 +1,6 @@
 """Шаг 4: stage_*.blend + textures/ -> kotel9_web.blend и web/public/models/*.glb"""
 import bpy, os, json
-HERE = '/Users/alex/test/game-frost-opus-5.6/blender'; OUT = HERE + '/../web/public/models'
+HERE = os.path.dirname(os.path.abspath(__file__)); OUT = HERE + '/../web/public/models'
 os.makedirs(OUT, exist_ok=True)
 import glob, re
 stats = {}

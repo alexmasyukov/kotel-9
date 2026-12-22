@@ -1,6 +1,6 @@
 """Шаг 3: blender -b stage_N.blend --python bake.py -- key1 key2 ... : печёт color / normal / ORM в textures/"""
-import bpy, sys, numpy as np, time
-HERE = '/Users/alex/test/game-frost-opus-5.6/blender'
+import bpy, os, sys, numpy as np, time
+HERE = os.path.dirname(os.path.abspath(__file__))
 keys = sys.argv[sys.argv.index('--') + 1:]
 sc = bpy.context.scene
 sc.render.engine = 'CYCLES'

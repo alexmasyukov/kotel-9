@@ -1,6 +1,6 @@
 """Шаг 1: собирает исходник kotel9_source.blend (высокая детализация)."""
 import bpy, sys, os, math, json, importlib
-HERE = '/Users/alex/test/game-frost-opus-5.6/blender'
+HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import prims, mats, assets
 

@@ -8,6 +8,7 @@
     "build": "vite build",
     "preview": "vite preview --port 5199",
     "wasm": "wasm/build.sh",
+    "deploy": "tools/deploy.sh",
     "assets": "../blender/build_all.sh"
   },
   "dependencies": {

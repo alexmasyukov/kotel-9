@@ -4,8 +4,8 @@
  - склеивает детали: один меш на анимируемый узел
  - раскладывает единый UV-атлас на объект
 """
-import bpy, bmesh, sys, json, math, random
-HERE = '/Users/alex/test/game-frost-opus-5.6/blender'
+import bpy, os, bmesh, sys, json, math, random
+HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from mathutils import Vector, Matrix
 from mathutils.bvhtree import BVHTree
