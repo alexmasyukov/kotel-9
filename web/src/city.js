@@ -80,15 +80,40 @@ export const footOf = (k) => FOOT[k] ?? 2;
 export const DECK = new Set(['road', 'grate']);
 
 // ---------- загрузка: геометрию распаковывает meshopt (WASM), текстуры - Basis (WASM) сразу в формат видеокарты ----------
+// Город сначала собирается с мелкими копиями текстур из одного файла, а sharpen() потом подменяет их чёткими
+const MAPS = ['color', 'normal', 'orm'], AT_ONCE = 3;
+const parse = (K, buf) => new Promise((ok, no) => K.parse(buf, ok, no));
+async function loadSmall(url) {
+  const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`);
+  const buf = await r.arrayBuffer(), n = new DataView(buf).getUint32(0, true), index = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n)));
+  return (name) => { const [at, len] = index[name]; return buf.slice(4 + n + at, 4 + n + at + len); };
+}
+/** новая картинка в той же текстуре: материалы и их копии менять не нужно */
+function refill(renderer, t, from) {
+  t.dispose(); t.image = from.image; t.mipmaps = from.mipmaps; t.format = from.format; t.type = from.type; t.needsUpdate = true; renderer.initTexture(t);
+}
 export async function loadAssets(renderer, onProgress) {
-  const base = import.meta.env.BASE_URL, K = new KTX2Loader().setTranscoderPath(base + 'basis/').detectSupport(renderer), L = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), out = {}; let n = 0;
-  const stats = fetch(base + 'models/stats.json').then((r) => r.json());
+  const base = import.meta.env.BASE_URL, K = new KTX2Loader().setTranscoderPath(base + 'basis/').detectSupport(renderer), L = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), out = {}, tex = {}; let n = 0;
+  const stats = fetch(base + 'models/stats.json').then((r) => r.json()), small = loadSmall(base + 'textures/small.bin');
   await Promise.all(CATALOG.map(async ({ key }) => {
-    const [g, map, normalMap, orm] = await Promise.all([L.loadAsync(`${base}models/${key}.glb`), ...['color', 'normal', 'orm'].map((m) => K.loadAsync(`${base}textures/${key}_${m}.ktx2`))]);
+    const [g, map, normalMap, orm] = await Promise.all([L.loadAsync(`${base}models/${key}.glb`), ...MAPS.map(async (m) => parse(K, (await small)(`${key}_${m}`)))]);
     map.colorSpace = THREE.SRGBColorSpace; normalMap.colorSpace = orm.colorSpace = THREE.NoColorSpace; for (const t of [map, normalMap, orm]) t.wrapS = t.wrapT = THREE.RepeatWrapping; map.anisotropy = 4;
-    out[key] = g.scene; prepare(g.scene, key, { map, normalMap, orm }); onProgress?.(++n / CATALOG.length);
+    out[key] = g.scene; tex[key] = [map, normalMap, orm]; prepare(g.scene, key, { map, normalMap, orm }); onProgress?.(++n / CATALOG.length);
   }));
-  K.dispose(); out.stats = await stats; return out;
+  const queue = CATALOG.map((c) => c.key);
+  /** этот объект сейчас рассматривают: его чёткие текстуры нужны первыми */
+  out.first = (key) => { const i = queue.indexOf(key); if (i > 0) queue.unshift(...queue.splice(i, 1)); };
+  /** догрузить чёткие текстуры; если какая-то не пришла, у объекта остаётся мелкая */
+  out.sharpen = async () => {
+    const worker = async () => {
+      for (let key; (key = queue.shift());) {
+        try { const hi = await Promise.all(MAPS.map((m) => K.loadAsync(`${base}textures/${key}_${m}.ktx2`))); for (const [i, t] of hi.entries()) { refill(renderer, tex[key][i], t); await new Promise(requestAnimationFrame); } }
+        catch (e) { console.warn('Чёткие текстуры не загрузились:', key, e); }
+      }
+    };
+    await Promise.all(Array.from({ length: AT_ONCE }, worker)); K.dispose();
+  };
+  out.stats = await stats; return out;
 }
 
 // ---------- материалы ----------

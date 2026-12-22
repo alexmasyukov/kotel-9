@@ -122,6 +122,7 @@ async function boot() {
   bakeFire(renderer, scene, camera, env, city, [people.group, robots.group, ship.group, ship.mech, walker.group]); renderer.setAnimationLoop(frame);
   if (Q.get('tab') === 'map') { setTab('map'); if (Q.get('obj')) atlas.inspect(Q.get('obj')); }
   $('.load').classList.add('off');
-  window.__k9 = { ...world, scene, camera, controls, env, effects, renderer, stage, atlas, modes, flight, setTab, sim, frame, rig, solid, sound, pace, post, U, W, MEM };   // для отладки из консоли
+  const sharp = A.sharpen();   // чёткие текстуры догружаются, пока город уже живёт
+  window.__k9 = { ...world, scene, camera, controls, env, effects, renderer, stage, atlas, modes, flight, setTab, sim, frame, rig, solid, sound, pace, post, sharp, U, W, MEM };   // для отладки из консоли
 }
 boot().catch((e) => { console.error(e); $('.load p').textContent = 'Сцена не запустилась: ' + e.message + '. Обновите страницу или откройте её в браузере с поддержкой WebGL 2.'; });

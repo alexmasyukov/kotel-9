@@ -23,7 +23,7 @@ export class Atlas {
     b.append(cv, c.title); b.dataset.k = c.key; b.onclick = () => this.inspect(c.key); li.append(b); return li;
   }
   inspect(k) {
-    this.on.open(); this.stage.show(k); this.plan.select(k); this.list.querySelectorAll('button').forEach((b) => b.setAttribute('aria-current', b.dataset.k === k));
+    this.on.open(); this.A.first(k); this.stage.show(k); this.plan.select(k); this.list.querySelectorAll('button').forEach((b) => b.setAttribute('aria-current', b.dataset.k === k));
     const c = entry(k), s = this.A.stats[k], fact = (id, n, unit) => { $(id).innerHTML = `${nf.format(n)} <small>${unit}</small>`; };
     $('#info h2').textContent = c.title; $('#info .d').textContent = c.text; fact('#i-src', s.source_tris, 'тр.'); fact('#i-web', s.web_tris, 'тр.'); fact('#i-kb', s.kb, 'КБ');
   }

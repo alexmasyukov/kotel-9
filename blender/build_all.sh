@@ -13,5 +13,6 @@ ls textures/*.png | xargs -P 4 -I{} sh -c 'f=$(basename "$1" .png); case $f in
   *_normal) o="-normal_map -q 255";; *_orm) o="-q 100 -linear -mip_linear";; *) o="-q 210 -resample_factor 0.5";; esac
   basisu -ktx2 -mipmap $o -file "$1" -output_file "$2/$f.ktx2" >/dev/null || echo "error basisu $f"' _ {} $T
 $B -b --factory-startup --python finalize.py 2>&1 | grep -iE 'error|trace|line [0-9]'
+node ../web/tools/small.mjs
 node ../web/tools/pack.mjs
 rm -f stage_*.blend stage_*.json *.blend1
