@@ -1,0 +1,102 @@
+{
+ "generator": {
+  "title": "Генератор «Котёл-9»",
+  "source_tris": 192942,
+  "parts": 558
+ },
+ "robot": {
+  "title": "Гуманоид «Спрут»",
+  "source_tris": 104275,
+  "parts": 270
+ },
+ "worker": {
+  "title": "Рабочий",
+  "source_tris": 14682,
+  "parts": 61
+ },
+ "tent": {
+  "title": "Палатка старателей",
+  "source_tris": 17832,
+  "parts": 59
+ },
+ "bunkhouse": {
+  "title": "Паровой барак",
+  "source_tris": 39814,
+  "parts": 172
+ },
+ "mine": {
+  "title": "Шахта «Глубокая»",
+  "source_tris": 44864,
+  "parts": 207
+ },
+ "workshop": {
+  "title": "Механическая мастерская",
+  "source_tris": 39156,
+  "parts": 120
+ },
+ "greenhouse": {
+  "title": "Паровая оранжерея",
+  "source_tris": 21392,
+  "parts": 108
+ },
+ "sawmill": {
+  "title": "Паровая лесопилка",
+  "source_tris": 31289,
+  "parts": 138
+ },
+ "beacon": {
+  "title": "Маяк-прожектор",
+  "source_tris": 15454,
+  "parts": 114
+ },
+ "canteen": {
+  "title": "Столовая «Казан»",
+  "source_tris": 37084,
+  "parts": 103
+ },
+ "heathub": {
+  "title": "Тепловой узел",
+  "source_tris": 19064,
+  "parts": 68
+ },
+ "cart": {
+  "title": "Вагонетка с углём",
+  "source_tris": 8484,
+  "parts": 40
+ },
+ "airship": {
+  "title": "Дирижабль «Стриж»",
+  "source_tris": 47012,
+  "parts": 82
+ },
+ "tree_a": {
+  "title": "Сухая лиственница",
+  "source_tris": 13060,
+  "parts": 2
+ },
+ "tree_b": {
+  "title": "Мёртвый кедр",
+  "source_tris": 15700,
+  "parts": 2
+ },
+ "lamp": {
+  "title": "Газовый фонарь",
+  "source_tris": 3016,
+  "parts": 12
+ },
+ "crates": {
+  "title": "Склад припасов",
+  "source_tris": 7402,
+  "parts": 24
+ },
+ "sled": {
+  "title": "Сани с дровами",
+  "source_tris": 3244,
+  "parts": 23
+ },
+ "ice": {
+  "title": "Ледяной торос",
+  "source_tris": 2032,
+  "parts": 8
+ }
+}

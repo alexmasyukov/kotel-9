@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Котёл-9</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%23b98f4a'/><circle cx='16' cy='16' r='9' fill='%23f0762c'/></svg>">
+</head>
+<body data-tab="city">
+<canvas id="view" aria-label="Трёхмерная сцена города"></canvas>
+
+<header class="top">
+  <div class="brand"><h1>Котёл-9</h1><p id="temp" aria-live="polite"></p></div>
+  <nav class="tabs" role="tablist" aria-label="Разделы">
+    <button role="tab" id="tab-city" aria-selected="true">Город</button>
+    <button role="tab" id="tab-map" aria-selected="false">Карта объектов</button>
+  </nav>
+  <div class="tools">
+    <button id="b-orbit" aria-pressed="true">Облёт</button>
+    <button id="b-cycle" aria-pressed="false">Смена суток</button>
+    <button id="b-sound" aria-pressed="false">Звук</button>
+  </div>
+</header>
+
+<div id="dial" class="dial"></div>
+
+<aside id="plate" class="plate" hidden><h2></h2><p></p><div><button class="go">Осмотреть вблизи</button><button class="x" aria-label="Закрыть">Закрыть</button></div></aside>
+
+<section id="atlas" class="atlas" aria-label="Карта объектов" hidden>
+  <div class="chart"><svg id="plan" viewBox="-68 -68 136 136" role="group" aria-label="План города"></svg><p id="hint">Нажмите на здание или движущуюся точку</p></div>
+  <ul id="list" class="list"></ul>
+</section>
+<section id="info" class="info" hidden>
+  <h2></h2><p class="d"></p>
+  <dl><div><dt>Исходник</dt><dd id="i-src"></dd></div><div><dt>Для веба</dt><dd id="i-web"></dd></div><div><dt>Файл</dt><dd id="i-kb"></dd></div></dl>
+  <div class="acts"><button id="i-wire" aria-pressed="false">Сетка</button><button id="i-spin" aria-pressed="true">Вращение</button><button id="i-find">Показать в городе</button></div>
+</section>
+
+<div id="load" class="load"><div><h2>Котёл-9</h2><div class="bar"><i></i></div><p>Разжигаем топку</p></div></div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
