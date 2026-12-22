@@ -9,6 +9,7 @@ import { buildGraph, People, Robots, Mammoth } from './agents.js';
 import { W, M as MEM, mechCount } from './sim.js';
 import { Post } from './post.js';
 import { Pace } from './pace.js';
+import { Rts } from './rts.js';
 import { makeSmoke, makeFire, makeSparks, makeSnow, makeDrift, makeHalos, makeBeam } from './fx.js';
 import { Stage, buildPlan } from './catalog.js';
 import { makeDial } from './dial.js';
@@ -66,7 +67,7 @@ async function boot() {
   $('#b-orbit').onclick = () => press('#b-orbit', controls.autoRotate = !controls.autoRotate); $('#b-cycle').onclick = () => { press('#b-cycle', cycle = !cycle); cyT = 1e3; }; $('#fps').onclick = (e) => { const b = e.target.closest('button'); if (b) { pace.set(+b.dataset.fps); fpsUi(); } }; $('#b-sound').onclick = () => { sound.toggle(!sound.on); press('#b-sound', sound.on); };
   const fpsUi = () => $('#fps').querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', +b.dataset.fps === pace.fps)); fpsUi();
   let cyT = 0; if (Q.has('still') || matchMedia('(prefers-reduced-motion:reduce)').matches) { controls.autoRotate = false; press('#b-orbit', false); }
-  addEventListener('keydown', (e) => { if (e.target.closest?.('button,[role=radio]') || e.metaKey || e.ctrlKey) return; const w = { 1: 'clear', 2: 'snow', 3: 'storm' }[e.key]; if (w) state.weather = w; else if ('456'.includes(e.key)) state.wind = +e.key - 4; else if (e.code === 'KeyN') state.night = 1 - state.night; else return; sync(); });
+  addEventListener('keydown', (e) => { if (e.metaKey || e.ctrlKey || e.altKey) return; const w = { 1: 'clear', 2: 'snow', 3: 'storm' }[e.key]; if (w) state.weather = w; else if (/^[456]$/.test(e.key)) state.wind = +e.key - 4; else if (e.code === 'KeyN') state.night = 1 - state.night; else return; sync(); });
 
   // каталог
   stage = new Stage(A, env.envTex, (c) => new OrbitControls(c, canvas));
@@ -80,7 +81,7 @@ async function boot() {
   $('#i-wire').onclick = () => { stage.setWire(!stage.wire); press('#i-wire', stage.wire); }; $('#i-spin').onclick = () => press('#i-spin', stage.ctl.autoRotate = !stage.ctl.autoRotate);
   $('#i-find').onclick = () => { const k = stage.key_; setTab('city'); flyTo(k); };
   const thumbs = async () => { if (thumbs.done) return; thumbs.done = true; await new Promise((r) => setTimeout(r, 60)); const keep = stage.key_, W = 448, H = 336; for (const c of CATALOG) { const o = stage.build(c.key, true); const cam = stage.cam, asp = cam.aspect, pos = cam.position.clone(), tg = stage.ctl.target.clone(), near = cam.near, far = cam.far, vo = cam.view && { ...cam.view }; const old = stage.cur; if (old) old.g.visible = false; stage.scene.add(o.g); cam.clearViewOffset(); cam.aspect = W / H; stage.fitK = 0; const b = [stage.base.scale.clone(), stage.ctl.minDistance, stage.ctl.maxDistance]; stage.fit(o.box); o.upd.forEach((f) => { f(2.2, .016); }); stage.enter(); renderer.setRenderTarget(null); renderer.setPixelRatio(1); const sz = renderer.getSize(new THREE.Vector2()); renderer.setSize(Math.max(W, sz.x), Math.max(H, sz.y), false); renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H); renderer.setScissorTest(true); renderer.render(stage.scene, cam); const cv = list.querySelector(`[data-k=${c.key}] canvas`), dom = renderer.domElement; cv.getContext('2d').drawImage(dom, 0, dom.height - H, W, H, 0, 0, cv.width, cv.height); renderer.setScissorTest(false); renderer.setPixelRatio(pace.dpr); renderer.setSize(sz.x, sz.y, false); stage.leave(); stage.scene.remove(o.g); if (old) old.g.visible = true; cam.aspect = asp; stage.fitK = 0; if (old) stage.fit(old.box); cam.position.copy(pos); stage.ctl.target.copy(tg); cam.near = near; cam.far = far; stage.base.scale.copy(b[0]); [, stage.ctl.minDistance, stage.ctl.maxDistance] = b; resize(); await new Promise((r) => setTimeout(r, 24)); } };
-  function setTab(t) { tab = t; document.body.dataset.tab = t; $('#tab-city').setAttribute('aria-selected', t === 'city'); $('#tab-map').setAttribute('aria-selected', t === 'map'); $('#atlas').hidden = $('#info').hidden = t !== 'map'; $('#plate').hidden = true; controls.enabled = t === 'city'; stage.ctl.enabled = t === 'map'; resize(); if (t === 'map') { if (!stage.cur) inspect('generator'); thumbs(); } }
+  function setTab(t) { tab = t; document.body.dataset.tab = t; $('#tab-city').setAttribute('aria-selected', t === 'city'); $('#tab-map').setAttribute('aria-selected', t === 'map'); $('#atlas').hidden = $('#info').hidden = t !== 'map'; $('#plate').hidden = true; rig.release(); controls.enabled = t === 'city'; stage.ctl.enabled = t === 'map'; resize(); if (t === 'map') { if (!stage.cur) inspect('generator'); thumbs(); } }
   $('#tab-city').onclick = () => setTab('city'); $('#tab-map').onclick = () => setTab('map');
 
   const LIVE = { robot: [() => robots.list[0].p, 13], worker: [() => (people.list.find((w) => w.get('vis') && w.busy) || people.list[0]).p, 8], airship: [() => ship.position, 34], cart: [() => city.carts[0].p, 11], walker: [() => walker.p, 30], sled: [() => S0.set(MEM.sledM[12], MEM.sledM[13], MEM.sledM[14]), 9] }, S0 = new THREE.Vector3();
@@ -92,7 +93,13 @@ async function boot() {
     focus = { t: 0, a: camera.position.clone(), b: t.clone().addScaledVector(dir.normalize(), live?.[1] ?? FAR[k] ?? 25), ta: controls.target.clone(), tb: t, get, last: p.clone() }; controls.autoRotate = false; press('#b-orbit', false);
   }
   // выбор объекта кликом в городе
-  let dn = null; canvas.addEventListener('pointerdown', (e) => { dn = [e.clientX, e.clientY]; if (focus?.get) focus = null; });
+  let dn = null; canvas.addEventListener('pointerdown', (e) => { dn = e.button ? null : [e.clientX, e.clientY]; });
+  // камера в руках игрока: движение отпускает слежение, поворот оставляет его
+  const lift = new THREE.Vector3(), rig = new Rts(camera, controls, canvas, {
+    active: () => tab === 'city',
+    use(how) { if (focus && (how === 'move' || focus.t < 1)) focus = null; if (controls.autoRotate) press('#b-orbit', controls.autoRotate = false); },
+    key(code, on) { $(`#keys [data-k=${code}]`)?.classList.toggle('on', on); },
+  });
   const ray = new THREE.Raycaster(), m2 = new THREE.Vector2();
   canvas.addEventListener('pointerup', (e) => {
     if (tab !== 'city' || !dn || Math.hypot(e.clientX - dn[0], e.clientY - dn[1]) > 5) return; m2.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); ray.setFromCamera(m2, camera);
@@ -131,12 +138,14 @@ async function boot() {
   const frame = (now) => {
     const dt = pace.tick(now); if (!dt) return; if (pace.dirty) resize(); renderer.info.reset();
     if (tab === 'city') {
-      sim(dt);
+      sim(dt); camera.position.sub(lift);
       if (focus) { const p = focus.get?.(); if (p) { v.subVectors(p, focus.last); focus.last.copy(p); } if (focus.t < 1) { focus.t = Math.min(1, focus.t + dt / 1.9); const e = focus.t < .5 ? 4 * focus.t ** 3 : 1 - (-2 * focus.t + 2) ** 3 / 2; if (p) { focus.b.add(v); focus.tb.add(v); } camera.position.lerpVectors(focus.a, focus.b, e); controls.target.lerpVectors(focus.ta, focus.tb, e); } else if (p) { camera.position.add(v); controls.target.add(v); } else focus = null; }
-      controls.update(dt); const tr = Math.hypot(controls.target.x, controls.target.z), TR = 86; if (tr > TR) { controls.target.x *= TR / tr; controls.target.z *= TR / tr; } controls.target.y = Math.max(.5, Math.min(46, controls.target.y));
-      const cr = Math.hypot(camera.position.x, camera.position.z), gy = Math.max(surfaceY(camera.position.x, camera.position.z) + 1.6, cr > 58 ? THREE.MathUtils.smoothstep(cr, 58, 70) * 40 + Math.max(0, cr - 70) * .6 : 0);   // за кромкой ледника камера смотрит поверх стены, а не в снег
+      rig.update(dt); controls.update(dt); lift.copy(camera.position);
+      // поправка поверх положения игрока: за кромкой ледника смотрим поверх стены и не пролетаем сквозь ледоход с ветряками; вернулись - она исчезает
+      const cr = Math.hypot(camera.position.x, camera.position.z), gy = Math.max(surfaceY(camera.position.x, camera.position.z) + 1.6, cr > 58 ? THREE.MathUtils.smoothstep(cr, 58, 70) * 40 + Math.max(0, cr - 70) * .6 : 0);
       if (camera.position.y < gy) camera.position.y = gy;
-      for (const [o, r, h] of tall) { const d = Math.hypot(camera.position.x - o.p.x, camera.position.z - o.p.z), top = o.p.y + h; if (d < r && camera.position.y < top) { const k = r / Math.max(d, .1); camera.position.x = o.p.x + (camera.position.x - o.p.x) * k; camera.position.z = o.p.z + (camera.position.z - o.p.z) * k; } }   // не пролетать сквозь ледоход и ветряки
+      for (const [o, r, h] of tall) { const d = Math.hypot(camera.position.x - o.p.x, camera.position.z - o.p.z), top = o.p.y + h; if (d < r && camera.position.y < top) { const k = r / Math.max(d, .1); camera.position.x = o.p.x + (camera.position.x - o.p.x) * k; camera.position.z = o.p.z + (camera.position.z - o.p.z) * k; } }
+      lift.subVectors(camera.position, lift); if (lift.lengthSq() > 1e-6) camera.lookAt(controls.target);
       camera.updateMatrixWorld(); city.cull(camera); people.draw(camera); robots.draw(camera, city.frustum);
       shadowT += dt; if (shadowT > 1 / 32) { shadowT = 0; env.sun.shadow.needsUpdate = true; }   // тени 30 раз в секунду: на глаз то же, а сцена рисуется вдвое реже
       snow.tick(camera.position, controls.target, env.cur); drift.tick(); post.grade.uFx.value = 1; post.render(scene, camera); sound.tick(camera.position.length());
@@ -148,6 +157,6 @@ async function boot() {
   sim(.016); camera.updateMatrixWorld(); city.cull(camera); env.sun.shadow.needsUpdate = true; bakeFire(); renderer.setAnimationLoop(frame);
   if (Q.get('tab') === 'map') { setTab('map'); if (Q.get('obj')) inspect(Q.get('obj')); }
   $('.load').classList.add('off');
-  window.__k9 = { scene, camera, controls, env, city, people, robots, walker, renderer, stage, inspect, setTab, flyTo, state, sync, sim, frame, pace, post, U, ship, W, MEM };
+  window.__k9 = { scene, camera, controls, env, city, people, robots, walker, renderer, stage, inspect, setTab, flyTo, state, sync, sim, frame, rig, pace, post, U, ship, W, MEM };
 }
 boot().catch((e) => { console.error(e); $('.load p').textContent = 'Сцена не запустилась: ' + e.message + '. Обновите страницу или откройте её в браузере с поддержкой WebGL 2.'; });

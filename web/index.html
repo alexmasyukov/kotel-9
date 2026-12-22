@@ -25,7 +25,17 @@
 
 <div id="dial" class="dial"></div>
 
+<div class="corner">
 <aside id="plate" class="plate" hidden><h2></h2><p></p><div><button class="go">Осмотреть вблизи</button><button class="x" aria-label="Закрыть">Закрыть</button></div></aside>
+<dl class="keys" id="keys" aria-label="Управление">
+  <div><dt><kbd data-k="KeyW">W</kbd><kbd data-k="KeyA">A</kbd><kbd data-k="KeyS">S</kbd><kbd data-k="KeyD">D</kbd></dt><dd>двигать карту, с Shift быстрее</dd></div>
+  <div><dt><kbd data-k="KeyQ">Q</kbd><kbd data-k="KeyE">E</kbd></dt><dd>повернуть</dd></div>
+  <div><dt>Левая кнопка</dt><dd>тащить карту</dd></div>
+  <div><dt>Правая кнопка</dt><dd>повернуть и наклонить</dd></div>
+  <div><dt>Колесо</dt><dd>приблизить</dd></div>
+  <div><dt><kbd>1</kbd>–<kbd>6</kbd> <kbd>N</kbd></dt><dd>погода и ветер, ночь</dd></div>
+</dl>
+</div>
 
 <section id="atlas" class="atlas" aria-label="Карта объектов" hidden>
   <div class="chart"><svg id="plan" viewBox="-73 -73 146 146" role="group" aria-label="План города"></svg><p id="hint">Нажмите на здание или движущуюся точку</p></div>
