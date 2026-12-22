@@ -311,7 +311,7 @@ export function buildCity(A) {
     fr.setFromProjectionMatrix(pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); fr.planes.forEach((p, i) => { MEM.planes[i * 4] = p.normal.x; MEM.planes[i * 4 + 1] = p.normal.y; MEM.planes[i * 4 + 2] = p.normal.z; MEM.planes[i * 4 + 3] = p.constant; });
     if (W.cull(batches.length, cam.position.x, cam.position.y, cam.position.z)) batches.forEach(([a, b], i) => { if (!MEM.batch[i * 6 + 5]) return; a.count = MEM.batch[i * 6 + 3]; b.count = MEM.batch[i * 6 + 4]; a.visible = a.count > 0; b.visible = b.count > 0; a.instanceMatrix.needsUpdate = b.instanceMatrix.needsUpdate = true; });
   };
-  return { group: g, by, smoke, lights, sparks, pick, beams, solids, cart, carts, cartM, strain, cull, proxies, railFree, frustum: fr };
+  return { group: g, by, smoke, lights, sparks, pick, beams, solids, cart, carts, cartM, strain, cull, proxies, trig, railFree, frustum: fr };
 }
 
 // ---------- маска земли: R дороги, G контактные тени, B световые пятна ----------

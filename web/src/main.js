@@ -12,6 +12,8 @@ import { Airship } from './airship.js';
 import { Effects } from './effects.js';
 import { W, M as MEM, mechCount } from './sim.js';
 import { Post } from './post.js';
+import { tuneLight } from './light.js';
+import { SunShadow } from './shadow.js';
 import { Pace } from './pace.js';
 import { Rts, TILT } from './rts.js';
 import { Solid } from './solid.js';
@@ -41,6 +43,7 @@ function bakeFire(renderer, scene, camera, env, city, moving) {
 }
 
 async function boot() {
+  tuneLight();
   const renderer = makeRenderer(), post = new Post(renderer, 4), pace = new Pace(Q), sound = new Sound(), scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(40, 1, .5, 900);
   const controls = new OrbitControls(camera, canvas); Object.assign(controls, { enableDamping: true, dampingFactor: .06, minDistance: 7, maxDistance: 175, autoRotate: true, autoRotateSpeed: .28, zoomSpeed: .8 }); controls.target.set(0, 7.5, 0);
@@ -52,6 +55,7 @@ async function boot() {
   const people = new People(A, graph), robots = new Robots(A, graph), walker = new Mammoth(A, city.railFree), ship = new Airship(A, scene);
   scene.add(ter.group, city.group, people.group, robots.group, walker.group);
   const world = { city, ter, people, robots, walker, ship }, effects = new Effects(A, scene, world);
+  const shade = new SunShadow(scene, env.sun, city.trig, (m) => m === ter.wall || m.parent === city.proxies);
 
   // ---------- камера ----------
   let tab = 'city'; const inCity = () => tab === 'city';
@@ -105,7 +109,7 @@ async function boot() {
     sim(dt); MEM.colM.set(ship.group.matrixWorld.elements, 16); MEM.colM.set(city.cartM, 32);
     const fly = flight.flying; rig.update(dt, flight.step(dt), fly); rig.cut(); tilt.show(rig.tilt, rig.stop.includes('phi')); env.thin(rig.dist);
     camera.updateMatrixWorld(); city.cull(camera); people.draw(camera); robots.draw(camera, city.frustum);
-    shadowT += dt; if (shadowT > SHADOW_STEP) { shadowT = 0; env.sun.shadow.needsUpdate = true; }
+    shadowT += dt; if (shadowT > SHADOW_STEP) { shadowT = 0; shade.update(); }
     effects.snow.tick(camera.position, controls.target, env.cur); effects.drift.tick();
     look(env.cur.frost * (1 - env.cur.melt * .7), 1, .24 + env.cur.night * .2 + env.cur.storm * .08); post.render(scene, camera); sound.tick(rig.zoom, camera.position.length());
   };
@@ -113,16 +117,18 @@ async function boot() {
     planT += dt; if (planT > PLAN_STEP) { sim(planT); atlas.plan.live(people, robots, ship.group, walker, city.carts); planT = 0; }
     stage.enter(); stage.update(dt); look(0, .5, .3); post.render(stage.scene, stage.cam); stage.leave(); sound.tick(.4, 60);
   };
+  const seen = new THREE.Matrix4(), moved = (c) => { const a = c.matrixWorld.elements, b = seen.elements, m = a.some((x, i) => Math.abs(x - b[i]) > 1e-4); if (m) seen.copy(c.matrixWorld); return m; };
+  for (const n of ['pointerdown', 'wheel', 'keydown']) addEventListener(n, () => pace.wake(), { passive: true, capture: true });   // просыпаемся сразу, не дожидаясь следующего кадра
   const frame = (now) => {
     const dt = pace.tick(now); if (!dt) return; if (pace.dirty) resize(); renderer.info.reset();
-    (inCity() ? drawCity : drawStage)(dt); pace.done();
+    (inCity() ? drawCity : drawStage)(dt); if (moved(inCity() ? camera : stage.cam)) pace.wake(); pace.done();
   };
   scene.onAfterRender = () => { city.proxies.visible = false; };
-  sim(.016); camera.updateMatrixWorld(); city.cull(camera); env.sun.shadow.needsUpdate = true;
+  sim(.016); camera.updateMatrixWorld(); city.cull(camera); shade.update();
   bakeFire(renderer, scene, camera, env, city, [people.group, robots.group, ship.group, ship.mech, walker.group]); renderer.setAnimationLoop(frame);
   if (Q.get('tab') === 'map') { setTab('map'); if (Q.get('obj')) atlas.inspect(Q.get('obj')); }
   $('.load').classList.add('off');
   const sharp = A.sharpen();   // чёткие текстуры догружаются, пока город уже живёт
-  window.__k9 = { ...world, scene, camera, controls, env, effects, renderer, stage, atlas, modes, flight, setTab, sim, frame, rig, solid, sound, pace, post, sharp, U, W, MEM };   // для отладки из консоли
+  window.__k9 = { ...world, scene, camera, controls, env, effects, renderer, stage, atlas, modes, flight, setTab, sim, frame, rig, solid, sound, pace, post, sharp, shade, U, W, MEM };   // для отладки из консоли
 }
 boot().catch((e) => { console.error(e); $('.load p').textContent = 'Сцена не запустилась: ' + e.message + '. Обновите страницу или откройте её в браузере с поддержкой WebGL 2.'; });
