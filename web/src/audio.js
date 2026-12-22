@@ -15,5 +15,7 @@ export class Sound {
     this.f1.g.gain.setTargetAtTime(near * near * 1.1, t, .3); this.f2.g.gain.setTargetAtTime(near * near * .035 * (1 + .6 * Math.sin(T * 2.4)), t, .1);
     if (t > this.next) { this.next = t + .55 + Math.random() * 1.6; this.clank(near * .09); }
   }
+  /** удар парового копра */
+  thud(dist) { if (!this.on || !this.c) return; const c = this.c, t = c.currentTime, o = c.createOscillator(), g = c.createGain(), v = .7 * Math.max(0, 1 - dist / 120) ** 2; if (v < .01) return; o.frequency.setValueAtTime(95, t); o.frequency.exponentialRampToValueAtTime(34, t + .22); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(1e-4, t + .5); o.connect(g).connect(this.m); o.start(t); o.stop(t + .5); }
   clank(v) { const c = this.c, t = c.currentTime; for (const [f, d] of [[820, .5], [1390, .3], [2210, .18]]) { const o = c.createOscillator(), g = c.createGain(); o.type = 'triangle'; o.frequency.value = f * (.94 + Math.random() * .12); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(1e-4, t + d); o.connect(g).connect(this.m); o.start(t); o.stop(t + d); } }
 }

@@ -3,8 +3,6 @@ import bpy, sys, os, math, json, importlib
 HERE = '/Users/alex/test/game-frost-opus-5.6/blender'
 sys.path.insert(0, HERE)
 import prims, mats, assets
-for m in (prims, mats, assets):
-    importlib.reload(m)
 
 for o in list(bpy.data.objects): bpy.data.objects.remove(o)
 for c in list(bpy.data.collections): bpy.data.collections.remove(c)
@@ -36,7 +34,7 @@ stats = {}
 for key in assets.ASSETS:
     t = 0
     for o in bpy.data.collections[key].objects:
-        if o.type == 'MESH':
+        if o.type == 'MESH' and not o.get('ghost'):
             me = o.evaluated_get(dg).data
             t += len(me.loop_triangles) if len(me.loop_triangles) else sum(len(p.vertices) - 2 for p in me.polygons)
     stats[key] = dict(title=assets.ASSETS[key][0], source_tris=t, parts=sum(o.type == 'MESH' for o in bpy.data.collections[key].objects))
@@ -44,7 +42,7 @@ json.dump(stats, open(f'{HERE}/stats_source.json', 'w'), ensure_ascii=False, ind
 
 # сцена для просмотра
 sc = bpy.context.scene
-gp = bpy.data.meshes.new('floor'); gp.from_pydata([(-20, -20, 0), (125, -20, 0), (125, 105, 0), (-20, 105, 0)], [], [(0, 1, 2, 3)])
+gp = bpy.data.meshes.new('floor'); gp.from_pydata([(-24, -24, 0), (216, -24, 0), (216, 210, 0), (-24, 210, 0)], [], [(0, 1, 2, 3)])
 fl = bpy.data.objects.new('floor', gp); sc.collection.objects.link(fl); gp.materials.append(M['snow'])
 gp.attributes.new('gp', 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', [c for v in gp.vertices for c in v.co])
 sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sun.data.energy = 3; sun.data.angle = .1; sun.rotation_euler = (.9, .15, -.7); sc.collection.objects.link(sun)

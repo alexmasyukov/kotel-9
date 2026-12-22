@@ -6,10 +6,10 @@ const quad = () => { const g = new THREE.InstancedBufferGeometry(); g.setAttribu
 
 // ---- дым и пар. emitters: {p:Vector3, type, n, size, rise, life, op}
 export const SMOKE = {
-  coal: { n: 24, size: [.45, 3.2], rise: 10, life: 7.5, op: .8, type: 0 },
+  coal: { n: 16, size: [.42, 2.7], rise: 10, life: 7, op: .58, type: 0 },
   big: { n: 40, size: [1.1, 7.2], rise: 22, life: 10, op: .8, type: 0 },
   steam: { n: 12, size: [.25, 1.7], rise: 4.2, life: 2.8, op: .4, type: 1 },
-  puff: { n: 12, size: [.2, 1.5], rise: 4.2, life: 3.2, op: .62, type: 0 },
+  puff: { n: 9, size: [.2, 1.4], rise: 4.2, life: 3.2, op: .5, type: 0 },
   plume: { n: 7, size: [2.2, 8.5], rise: 1.2, life: 5.2, op: .34, type: 2 },
 };
 export function makeSmoke(emitters, opt = {}) {
@@ -44,7 +44,8 @@ export function makeSmoke(emitters, opt = {}) {
         float f = 1.-exp(-fogDensity*fogDensity*vZ*vZ); c = mix(c,fogColor,f*.8); gl_FragColor = vec4(c,a*(1.-f*.35)); }`,
   });
   const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 5;
-  mesh.setOrigin = (i, v) => { for (let j = 0; j < owner.length; j++) if (owner[j] === i) { ao.array[j * 4] = v.x; ao.array[j * 4 + 1] = v.y; ao.array[j * 4 + 2] = v.z; } ao.needsUpdate = true; };
+  const at = emitters.map((_, i) => [owner.indexOf(i), owner.lastIndexOf(i)]);
+  mesh.setOrigin = (i, x, y, z) => { for (let j = at[i][0]; j <= at[i][1]; j++) { ao.array[j * 4] = x; ao.array[j * 4 + 1] = y; ao.array[j * 4 + 2] = z; } ao.needsUpdate = true; };
   return mesh;
 }
 

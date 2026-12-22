@@ -390,6 +390,20 @@ def b_mesh(bm, p, lv):
         bm.faces.new([vs[i] for i in f])
 
 
+def b_rock(bm, p, lv):
+    """скальная глыба: икосфера с гранёным шумом; форма одинакова на обоих уровнях"""
+    bmesh.ops.create_icosphere(bm, subdivisions=5 if lv == 'hi' else p.get('sub', 2), radius=1)
+    sx, sy, sz = p['s']; o = Vector((p['seed'] * 7.3, p['seed'] * 1.9, 0))
+    for v in bm.verts:
+        d = v.co.normalized()
+        k = 1 + .55 * noise.noise(d * 1.5 + o) + .28 * abs(noise.noise(d * 3.1 + o)) - .1
+        if lv == 'hi': k += .06 * noise.noise(d * 9 + o)
+        c = Vector((d.x * sx * k, d.y * sy * k, d.z * sz * k))
+        q = max(sx, sy) * .34   # уступы
+        c.z = c.z * .55 + round(c.z / q) * q * .45
+        v.co = c
+
+
 def b_leaf(bm, p, lv):
     """пучок листьев (растения теплицы)"""
     rnd = random.Random(p['seed'])
@@ -401,8 +415,8 @@ def b_leaf(bm, p, lv):
         bm.faces.new((o, r, l)); bm.faces.new((l, r, t))
 
 
-RECALC = {'box', 'cyl', 'gear', 'extr', 'pipe', 'torus'}
-SMOOTH_ANGLE = {'lathe': 42, 'torus': 80, 'pipe': 70, 'cyl': 50, 'snow': 80, 'lump': 70, 'tent': 28, 'vault': 40, 'rivets': 80, 'tree': 80, 'cones': 80}
+RECALC = {'rock', 'box', 'cyl', 'gear', 'extr', 'pipe', 'torus'}
+SMOOTH_ANGLE = {'rock': 32, 'lathe': 42, 'torus': 80, 'pipe': 70, 'cyl': 50, 'snow': 80, 'lump': 70, 'tent': 28, 'vault': 40, 'rivets': 80, 'tree': 80, 'cones': 80}
 
 
 def build_mesh(prim, level, name='m', seed=0):

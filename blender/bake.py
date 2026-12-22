@@ -47,10 +47,11 @@ for key in keys:
     ob.data.uv_layers.active = ob.data.uv_layers['UVMap']; ob.data.uv_layers['UVMap'].active_render = True
     for i, m in enumerate(ob.data.materials):   # пустые glow-слоты
         if gl[i]: ob.data.materials[i] = bpy.data.materials['iron']
-    gnd.location = root.location; gnd.hide_render = key in ('airship', 'robot', 'worker')
+    gnd.location = root.location; gnd.hide_render = key in ('airship', 'robot', 'worker', 'walker')
     img = {}
     for mode in ('color', 'orm', 'normal'):
-        im = bpy.data.images.new(f'{key}_{mode}', res, res, float_buffer=False); im.colorspace_settings.name = 'sRGB' if mode == 'color' else 'Non-Color'
+        q = res // 2 if mode == 'normal' else res   # нормали и ORM в вебе вдвое меньше цвета
+        im = bpy.data.images.new(f'{key}_{mode}', q, q, float_buffer=False); im.colorspace_settings.name = 'sRGB' if mode == 'color' else 'Non-Color'
         img[mode] = im; wire(mode)
         for m in bpy.data.materials:
             if m.node_tree and 'BK_IM' in m.node_tree.nodes: n = m.node_tree.nodes['BK_IM']; n.image = im; m.node_tree.nodes.active = n
@@ -60,6 +61,8 @@ for key in keys:
     f = (.42 + .58 * np.clip(a[0::4], 0, 1) ** .9)   # часть AO прямо в цвет - контактные тени держатся при любом свете
     for i in range(3): c[i::4] *= f
     c[3::4] = 1; img['color'].pixels.foreach_set(c)
+    h = a.reshape(res, res, 4); h = (h[0::2, 0::2] + h[1::2, 0::2] + h[0::2, 1::2] + h[1::2, 1::2]) / 4; h[..., 3] = 1
+    bpy.data.images.remove(img['orm']); im = img['orm'] = bpy.data.images.new(f'{key}_orm', res // 2, res // 2); im.colorspace_settings.name = 'Non-Color'; im.pixels.foreach_set(h.ravel())
     for mode, im in img.items(): im.filepath_raw = f'{HERE}/textures/{key}_{mode}.png'; im.file_format = 'PNG'; im.save()
     bpy.data.objects.remove(ob)
     print('BAKED', key, res, round(time.time() - t0, 1), 's', flush=True)

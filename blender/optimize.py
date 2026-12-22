@@ -67,6 +67,7 @@ for key in only:
     bpy.context.view_layer.update()
     groups, stat = {}, []
     ROOTI = root.matrix_world.inverted()
+    for o in [o for o in col.objects if o.get('ghost')]: bpy.data.objects.remove(o)
     for o in [o for o in col.objects if o.type == 'MESH']:
         p = json.loads(o['prim'])
         me = build_mesh(p, 'web', o.name + '_w', o['seed'])
@@ -82,7 +83,7 @@ for key in only:
             stat.append((me, o.matrix_local.copy(), p['k']))
     before = sum(sum(len(f.vertices) - 2 for f in me.polygons) for g in groups.values() for me, *_ in g)
     killed = 0
-    if key not in ('worker', 'robot', 'tree_a', 'tree_b'):
+    if key not in ('worker', 'robot', 'tree_a', 'tree_b') and stat:
         vs, fs = [], []
         for me, M, kd in stat:
             b = len(vs)

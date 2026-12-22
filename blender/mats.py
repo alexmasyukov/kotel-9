@@ -117,6 +117,7 @@ def make_all():
         canvasR=S('canvasR', '7c3328', '95473a', 0, .95, wear='b87a68', scale=1.1, bump=.35, dirt=.8, streak=.3),
         brick=S('brick', '5b3a30', '78493a', 0, .9, wear='9c7060', scale=3.5, bump=.5, streak=.5),
         stone=S('stone', '4b4e52', '6a6c6e', 0, .9, wear='8f9294', scale=1.4, bump=.6, bevel=.06),
+        rock=S('rock', '22252a', '3d4149', 0, .92, wear='6a7079', scale=.55, bump=1.0, dirt=.75, bevel=.1),
         coal=S('coal', '0f1013', '1f2024', .1, .55, scale=4, bump=.9),
         snow=S('snow', 'dfe8f2', 'f4f8fc', 0, .8, scale=1.0, bump=.25, dirt=.12, bevel=.12),
         ice=S('ice', '9fc4dc', 'd3e8f3', 0, .16, scale=1.4, bump=.3, dirt=.2),

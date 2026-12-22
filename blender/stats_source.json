@@ -98,5 +98,95 @@
   "title": "Ледяной торос",
   "source_tris": 2032,
   "parts": 8
+ },
+ "cliffmine": {
+  "title": "Шахта в скале «Пасть»",
+  "source_tris": 161270,
+  "parts": 187
+ },
+ "thumper": {
+  "title": "Паровой копр «Молотобоец»",
+  "source_tris": 55099,
+  "parts": 147
+ },
+ "walldrill": {
+  "title": "Стенобур «Крот»",
+  "source_tris": 78473,
+  "parts": 179
+ },
+ "walker": {
+  "title": "Шагоход «Мамонт»",
+  "source_tris": 82505,
+  "parts": 240
+ },
+ "road": {
+  "title": "Дощатая мостовая",
+  "source_tris": 1396,
+  "parts": 13
+ },
+ "grate": {
+  "title": "Тёплая решётка",
+  "source_tris": 2656,
+  "parts": 24
+ },
+ "pipe": {
+  "title": "Паропровод",
+  "source_tris": 12308,
+  "parts": 40
+ },
+ "pipeloop": {
+  "title": "Компенсатор над улицей",
+  "source_tris": 16884,
+  "parts": 50
+ },
+ "pipevalve": {
+  "title": "Вентильный узел",
+  "source_tris": 7696,
+  "parts": 26
+ },
+ "infirmary": {
+  "title": "Паровой лазарет",
+  "source_tris": 37830,
+  "parts": 128
+ },
+ "foundry": {
+  "title": "Литейная «Геенна»",
+  "source_tris": 63583,
+  "parts": 154
+ },
+ "depot": {
+  "title": "Угольная башня",
+  "source_tris": 29673,
+  "parts": 137
+ },
+ "clock": {
+  "title": "Часовая башня",
+  "source_tris": 38061,
+  "parts": 149
+ },
+ "gasholder": {
+  "title": "Газгольдер",
+  "source_tris": 34176,
+  "parts": 110
+ },
+ "crane": {
+  "title": "Паровой кран",
+  "source_tris": 29232,
+  "parts": 160
+ },
+ "lift": {
+  "title": "Ледовый фуникулёр",
+  "source_tris": 22161,
+  "parts": 106
+ },
+ "landship": {
+  "title": "Вмёрзший ледоход «Титан»",
+  "source_tris": 98653,
+  "parts": 248
+ },
+ "windmill": {
+  "title": "Ветряк-насос",
+  "source_tris": 13572,
+  "parts": 90
  }
 }

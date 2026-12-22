@@ -5,7 +5,7 @@ os.makedirs(OUT, exist_ok=True)
 import glob, re
 stats = {}
 order = list(json.load(open(f'{HERE}/stats_source.json')))
-for f in sorted(glob.glob(f'{HERE}/stage_*.json')):   # сводим части в один файл
+for f in sorted(glob.glob(f'{HERE}/stage_[0-9].json')):   # сводим части в один файл
     part = json.load(open(f)); stats.update(part)
     with bpy.data.libraries.load(f.replace('.json', '.blend')) as (src, dst): dst.collections = [k for k in part]
     for c in dst.collections: bpy.context.scene.collection.children.link(c)
@@ -22,7 +22,7 @@ def atlas(key):
     m = bpy.data.materials.new(f'{key}_atlas'); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
     bs = nt.nodes.new('ShaderNodeBsdfPrincipled'); out = nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(bs.outputs[0], out.inputs[0])
     def tex(mode, y):
-        n = nt.nodes.new('ShaderNodeTexImage'); n.location = (-700, y); im = bpy.data.images.load(f'{HERE}/textures/{key}_{mode}.png'); im.name = f'{key}_{mode}'
+        n = nt.nodes.new('ShaderNodeTexImage'); n.location = (-700, y); im = bpy.data.images.load(f'{HERE}/textures/{key}_{mode}.webp'); im.name = f'{key}_{mode}'
         im.colorspace_settings.name = 'sRGB' if mode == 'color' else 'Non-Color'
         n.image = im; return n
     nt.links.new(tex('color', 300).outputs[0], bs.inputs['Base Color'])
@@ -51,7 +51,7 @@ for key in stats:
     r = bpy.data.objects[key]; loc = r.location.copy(); r.location = (0, 0, 0)
     bpy.ops.object.select_all(action='DESELECT')
     for o in bpy.data.collections[key].objects: o.hide_set(False); o.select_set(True)
-    bpy.ops.export_scene.gltf(filepath=f'{OUT}/{key}.glb', export_format='GLB', use_selection=True, export_image_format='WEBP', export_image_quality=80, export_animations=False, export_yup=True, export_attributes=False, export_skins=True, export_def_bones=False, export_extras=False)
+    bpy.ops.export_scene.gltf(filepath=f'{OUT}/{key}.glb', export_format='GLB', use_selection=True, export_image_format='NONE', export_animations=False, export_yup=True, export_attributes=False, export_skins=True, export_def_bones=False, export_extras=False)
     r.location = loc
     stats[key]['kb'] = round(os.path.getsize(f'{OUT}/{key}.glb') / 1024)
-json.dump(stats, open(f'{OUT}/stats.json', 'w'), ensure_ascii=False)
+json.dump(stats, open(f'{HERE}/stage_stats.json', 'w'), ensure_ascii=False)   # размеры допишет pack.mjs

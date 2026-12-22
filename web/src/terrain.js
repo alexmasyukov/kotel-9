@@ -7,9 +7,16 @@ export const FLOOR = 61;
 const sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 const cn = (a, f, s = 0) => fbm(Math.cos(a) * f + 50 + s, Math.sin(a) * f + 50 + s * 1.7, 4);   // бесшовный шум по кругу
 
+// ровные площадки под постройки у стены: [x, z, радиус]; те же числа уходят в ядро WASM
+const at = (deg, r, w) => [Math.cos(deg * Math.PI / 180) * r, -Math.sin(deg * Math.PI / 180) * r, w];
+export const PADS = [at(135, 60, 13), at(203, 58, 8), at(248, 55, 6), at(43, 48, 5)];
+// ниши в ледяной стене: [угол, полуширина, глубина, высота]
+const NOTCH = [[135, .15, 11, 15], [203, .09, 1.5, 9], [248, .06, 2.2, 40]].map(([d, ...q]) => [d * Math.PI / 180, ...q]);
 export function groundY(x, z) {
-  const r = Math.hypot(x, z);
-  return (fbm(x * .09 + 9, z * .09 + 4, 3) - .5) * 1.3 * sm(39, 50, r) + sm(51, 64, r) * 3.4 + sm(40, 52, r) * .25;
+  const r = Math.hypot(x, z); if (r < 39) return 0;
+  let y = (fbm(x * .09 + 9, z * .09 + 4, 3) - .5) * 1.3 * sm(39, 50, r) + sm(51, 64, r) * 3.4 + sm(40, 52, r) * .25;
+  for (const [px, pz, w] of PADS) y *= sm(w, w + 5, Math.hypot(x - px, z - pz));
+  return y;
 }
 const topH = (a) => 21 + 15 * cn(a, 1.7) + 5 * cn(a, 7, 9);
 function wallPoint(a, t, out) {
@@ -18,6 +25,7 @@ function wallPoint(a, t, out) {
   const col = Math.abs(noise2(a * 13.5 + 400, y * .05 + 3) - .5) * 2, col2 = Math.abs(noise2((a + 7) * 31, y * .11) - .5) * 2;
   const led = Math.floor(t * 4 + noise2(a * 7 + 90, 2) * 1.4) * 1.55;
   let r = base + t * t * 3.2 + led * sm(0, .1, t) - col * 3.6 * sm(0, .15, t) * (1 - t * .45) - col2 * 1.4 + (noise2(a * 60 + 20, y * .5) - .5) * 1.2;
+  for (const [na, w, d, h] of NOTCH) { const q = Math.abs((a % TAU + TAU) % TAU - na); if (q < w * 1.7) r += d * (1 - sm(w, w * 1.7, q)) * (1 - sm(h * .7, h, y)); }
   if (t === 1) { r += 1.5; y += (noise2(a * 40 + 9, 1) - .5) * 1.6; }
   return out.set(Math.cos(a) * r, y, -Math.sin(a) * r);
 }
@@ -26,7 +34,7 @@ export function surfaceY(x, z) {   // для камеры и деревьев н
   if (r < FLOOR) return groundY(x, z);
   return THREE.MathUtils.lerp(groundY(x, z), plateau(a, r), sm(61, 71, r));
 }
-function plateau(a, r) {
+export function plateau(a, r) {
   const x = Math.cos(a) * r, z = -Math.sin(a) * r;
   return topH(a) * (1 - sm(80, 150, r) * .35) + (fbm(x * .03 + 7, z * .03, 4) - .5) * 9 * sm(70, 95, r) + sm(140, 300, r) * Math.pow(fbm(x * .012 + 3, z * .012 + 8, 5), 2.2) * 150;
 }

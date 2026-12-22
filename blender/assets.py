@@ -880,6 +880,20 @@ def ice(k):
     k.lump(2.4, 2.2, .6, 'snow')
 
 
+import assets2  # noqa: E402  вторая партия регистрируется сама
+
+
+def ghost_legs(k):
+    """три недостающие ноги шагохода: связанные копии только для исходника, в веб не идут"""
+    bpy.context.view_layer.update()
+    legs = [(o, o.parent.matrix_local @ o.matrix_local) for o in k.col.objects if o.type == 'MESH' and o.parent.get('node', '').startswith('leg_')]
+    for sx, sy in ((-1, 1), (1, -1), (-1, -1)):
+        F = Matrix.Diagonal((sx, sy, 1, 1))
+        for o, M in legs:
+            q = o.copy(); q['ghost'] = 1; k.col.objects.link(q); q.parent = k.root
+            q.matrix_local = F @ M
+
+
 def build(mats, only=None):
     x = y = 0
     keys = list(ASSETS)
@@ -887,7 +901,8 @@ def build(mats, only=None):
         if only and key not in only:
             continue
         title, tex, fn = ASSETS[key]
-        col, row = i % 5, i // 5
-        k = Kit(key, title, tex, (col * 26, row * 28, 0), mats)
+        col, row = i % 7, i // 7
+        k = Kit(key, title, tex, (col * 32, row * 36, 0), mats)
         fn(k)
+        if getattr(k, 'ghost_legs', None): ghost_legs(k)
         print('built', key, k.n)

@@ -31,7 +31,8 @@ export function mulberry(a) {
   return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 }
 // шум на CPU для рельефа
-const P = (() => { const r = mulberry(42), p = [...Array(256).keys()]; for (let i = 255; i > 0; i--) { const j = r() * (i + 1) | 0;[p[i], p[j]] = [p[j], p[i]]; } return [...p, ...p]; })();
+export const PERM = (() => { const r = mulberry(42), p = [...Array(256).keys()]; for (let i = 255; i > 0; i--) { const j = r() * (i + 1) | 0;[p[i], p[j]] = [p[j], p[i]]; } return [...p, ...p]; })();
+const P = PERM;
 export function noise2(x, y) {
   const xi = Math.floor(x), yi = Math.floor(y); let u = x - xi, v = y - yi; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v);
   const h = (a, b) => P[P[a & 255] + (b & 255)] / 255;
@@ -143,12 +144,14 @@ const DAY = { top: C('#4f7fae'), hor: C('#c3d3df'), sunC: C('#ffdcb0'), hemiS: C
 const NIGHT = { top: C('#050b1a'), hor: C('#16243b'), sunC: C('#7fa3d8'), hemiS: C('#37527d'), hemiG: C('#101827'), hemi: .52, dir: .62, fog: C('#121e33'), env: .13 };
 const GREY_D = C('#a7b4c0'), GREY_N = C('#141d2c');
 
+const TMP = Array.from({ length: 16 }, () => new THREE.Color()), DIR = new THREE.Vector3(); let ti = 0;
+
 export class Environment {
   constructor(scene, renderer) {
     this.scene = scene; this.sky = makeSky(); scene.add(this.sky);
     this.hemi = new THREE.HemisphereLight(0xffffff, 0xffffff, 1); scene.add(this.hemi);
     this.sun = new THREE.DirectionalLight(0xffffff, 3); this.sun.castShadow = true;
-    const sh = this.sun.shadow; sh.mapSize.set(4096, 4096); sh.bias = -.0004; sh.normalBias = .06; sh.radius = 3;
+    const sh = this.sun.shadow; sh.autoUpdate = false; sh.mapSize.set(4096, 4096); sh.bias = -.0004; sh.normalBias = .06; sh.radius = 3;
     Object.assign(sh.camera, { left: -66, right: 66, top: 66, bottom: -66, near: 10, far: 330 });
     scene.add(this.sun, this.sun.target);
     // генератор: верхний факел и радиальный свет с тенями от зданий
@@ -186,12 +189,12 @@ export class Environment {
     this.apply();
   }
   apply() {
-    const c = this.cur, n = c.night, mix = (a, b) => new THREE.Color().lerpColors(a, b, n), S = this.sky.material.uniforms;
+    const c = this.cur, n = c.night, mix = (a, b) => TMP[ti++ % 16].lerpColors(a, b, n), S = this.sky.material.uniforms;
     const grey = mix(GREY_D, GREY_N);
     S.uTop.value.copy(mix(DAY.top, NIGHT.top)).lerp(grey, c.over * .8); S.uHor.value.copy(mix(DAY.hor, NIGHT.hor)).lerp(grey, c.over * .8);
     S.uSunC.value.copy(mix(DAY.sunC, NIGHT.sunC));
     const sunA = 2.45 + n * .9; const el = THREE.MathUtils.lerp(.5, .85, n);
-    const dir = new THREE.Vector3(Math.cos(sunA) * Math.cos(el), Math.sin(el), Math.sin(sunA) * Math.cos(el));
+    const dir = DIR.set(Math.cos(sunA) * Math.cos(el), Math.sin(el), Math.sin(sunA) * Math.cos(el));
     S.uSun.value.copy(dir); this.sun.position.copy(dir).multiplyScalar(150);
     this.sun.color.copy(S.uSunC.value); this.sun.intensity = THREE.MathUtils.lerp(DAY.dir, NIGHT.dir, n) * (.12 + .88 * c.sun);
     this.hemi.color.copy(mix(DAY.hemiS, NIGHT.hemiS)); this.hemi.groundColor.copy(mix(DAY.hemiG, NIGHT.hemiG));
@@ -200,6 +203,6 @@ export class Environment {
     this.scene.fog.color.copy(mix(DAY.fog, NIGHT.fog)).lerp(grey, c.over * .6); this.scene.fog.density = c.fog;
     const f = U.uFire.value;
     this.fire.intensity = THREE.MathUtils.lerp(130, 430, n) * f; this.torch.intensity = THREE.MathUtils.lerp(55, 150, n) * f;
-    U.uSmokeLit.value.copy(this.hemi.color).multiplyScalar(this.hemi.intensity * .55).add(this.sun.color.clone().multiplyScalar(this.sun.intensity * .16));
+    U.uSmokeLit.value.copy(this.hemi.color).multiplyScalar(this.hemi.intensity * .55).add(TMP[ti++ % 16].copy(this.sun.color).multiplyScalar(this.sun.intensity * .16));
   }
 }

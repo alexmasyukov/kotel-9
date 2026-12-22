@@ -16,6 +16,7 @@
     <button role="tab" id="tab-map" aria-selected="false">Карта объектов</button>
   </nav>
   <div class="tools">
+    <div class="fps" id="fps" role="radiogroup" aria-label="Кадров в секунду"><button role="radio" data-fps="60" aria-checked="true" title="Спокойный режим: ноутбук греется меньше">60</button><button role="radio" data-fps="120" aria-checked="false" title="Самая плавная картинка, но нагрузка выше">120</button><span>кадров</span></div>
     <button id="b-orbit" aria-pressed="true">Облёт</button>
     <button id="b-cycle" aria-pressed="false">Смена суток</button>
     <button id="b-sound" aria-pressed="false">Звук</button>
@@ -27,7 +28,7 @@
 <aside id="plate" class="plate" hidden><h2></h2><p></p><div><button class="go">Осмотреть вблизи</button><button class="x" aria-label="Закрыть">Закрыть</button></div></aside>
 
 <section id="atlas" class="atlas" aria-label="Карта объектов" hidden>
-  <div class="chart"><svg id="plan" viewBox="-68 -68 136 136" role="group" aria-label="План города"></svg><p id="hint">Нажмите на здание или движущуюся точку</p></div>
+  <div class="chart"><svg id="plan" viewBox="-73 -73 146 146" role="group" aria-label="План города"></svg><p id="hint">Нажмите на здание или движущуюся точку</p></div>
   <ul id="list" class="list"></ul>
 </section>
 <section id="info" class="info" hidden>

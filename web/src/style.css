@@ -18,6 +18,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .tools{display:flex;gap:8px;justify-content:flex-end;padding-top:6px}
 .tools button,.acts button,.plate button{padding:6px 13px 7px;border-radius:3px;background:#1b2932cc;color:var(--mute);box-shadow:inset 0 0 0 1px #ffffff1c}
 .tools button:hover,.acts button:hover,.plate button:hover{color:var(--frost);box-shadow:inset 0 0 0 1px var(--brass)}
+.fps{display:flex;align-items:center;margin-right:6px;color:var(--mute)}
+.fps button{padding-inline:10px}.fps button:first-child{border-radius:3px 0 0 3px}.fps button+button{border-radius:0 3px 3px 0;margin-left:-1px}
+.fps span{padding-left:8px;font-size:16px}
+.tools .fps button[aria-checked=true]{color:var(--ink);background:var(--brass);box-shadow:none}
 .tools button[aria-pressed=true],.acts button[aria-pressed=true]{color:var(--ink);background:var(--brass);box-shadow:none}
 
 /* машинный телеграф */
@@ -74,6 +78,7 @@ body[data-tab=map] .dial{display:none}
   .top{grid-template-columns:1fr auto;padding:12px 14px 40px;gap:8px 14px}
   .brand h1{font-size:29px}.brand p{font-size:15px}
   .tabs{grid-column:1/-1;grid-row:2;gap:22px}.tabs button{font-size:18px}
+  .fps{margin:0}.fps span{display:none}
   .tools{gap:5px;padding-top:2px}.tools button{padding:5px 8px 6px;font-size:15px}
   .plate{left:12px;right:12px;width:auto;bottom:calc(min(372px,94vw)*.56)}
   .atlas{width:100%;top:auto;height:37vh;padding:10px 14px 0;flex-direction:row;background:#17242df2}
