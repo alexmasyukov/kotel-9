@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Котёл-9</title>
+<link rel="preload" href="./textures/small.bin" as="fetch" crossorigin>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%23b98f4a'/><circle cx='16' cy='16' r='9' fill='%23f0762c'/></svg>">
+  <script type="module" crossorigin src="./assets/index-CmhEOVDi.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-xWajbuZD.css">
+</head>
+<body data-tab="city">
+<canvas id="view" aria-label="Трёхмерная сцена города"></canvas>
+
+<header class="top">
+  <div class="brand"><h1>Котёл-9</h1><p id="temp" aria-live="polite"></p></div>
+  <nav class="tabs" role="tablist" aria-label="Разделы">
+    <button role="tab" id="tab-city" aria-selected="true">Город</button>
+    <button role="tab" id="tab-map" aria-selected="false">Карта объектов</button>
+  </nav>
+  <div class="tools">
+    <div class="fps" id="fps" role="radiogroup" aria-label="Кадров в секунду"><button role="radio" data-fps="60" aria-checked="true" title="Спокойный режим: ноутбук греется меньше">60</button><button role="radio" data-fps="120" aria-checked="false" title="Самая плавная картинка, но нагрузка выше">120</button><span>кадров</span></div>
+    <button id="b-orbit" aria-pressed="true">Облёт</button>
+    <button id="b-cycle" aria-pressed="false">Смена суток</button>
+    <button id="b-sound" aria-pressed="false">Звук</button>
+  </div>
+  <button id="b-boost" class="slab" title="Котёл на полную: снег тает до самых шахт (G)"><span class="face"><svg viewBox="0 0 24 30" aria-hidden="true"><path d="M13 0c1 6-7 9-9 16-2 8 3 14 9 14s10-5 9-12c-.5-4-3-6-4-10-1 2-2 3-3 4 0-5 1-8-2-12z"/><path class="core" d="M13 14c0 4-5 5-5 10 0 3 2 6 5 6s5-2 5-5c0-4-4-6-5-11z"/></svg><b>Включить форсаж!</b></span></button>
+</header>
+
+<div id="dial" class="dial"></div>
+<div id="tilt" class="tilt"></div>
+
+<div class="corner">
+<aside id="plate" class="plate" hidden><h2></h2><p></p><div><button class="go">Осмотреть вблизи</button><button class="x" aria-label="Закрыть">Закрыть</button></div></aside>
+<div class="keys" id="keys" role="group" aria-label="Карта клавиш">
+  <div class="caps"><kbd data-k="KeyQ">Q</kbd><kbd data-k="KeyW">W</kbd><kbd data-k="KeyE">E</kbd><kbd data-k="KeyR">R</kbd><kbd data-k="KeyA">A</kbd><kbd data-k="KeyS">S</kbd><kbd data-k="KeyD">D</kbd><kbd data-k="KeyF">F</kbd></div>
+  <p>W A S D двигать карту, Shift быстрее<br>Q E повернуть, R F наклонить<br>1–3 погода, 4–6 ветер, N ночь, G форсаж<br>Мышь: левая тащит, правая крутит, колесо приближает</p>
+</div>
+</div>
+
+<section id="atlas" class="atlas" aria-label="Карта объектов" hidden>
+  <div class="chart"><svg id="plan" viewBox="-73 -73 146 146" role="group" aria-label="План города"></svg><p id="hint">Нажмите на здание или движущуюся точку</p></div>
+  <ul id="list" class="list"></ul>
+</section>
+<section id="info" class="info" hidden>
+  <h2></h2><p class="d"></p>
+  <dl><div><dt>Исходник</dt><dd id="i-src"></dd></div><div><dt>Для веба</dt><dd id="i-web"></dd></div><div><dt>Файл</dt><dd id="i-kb"></dd></div></dl>
+  <div class="acts"><button id="i-wire" aria-pressed="false">Сетка</button><button id="i-spin" aria-pressed="true">Вращение</button><button id="i-find">Показать в городе</button></div>
+</section>
+
+<div id="load" class="load"><div><h2>Котёл-9</h2><div class="bar"><i></i></div><p>Разжигаем топку</p></div></div>
+</body>
+</html>
